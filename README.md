@@ -1,10 +1,10 @@
 <h1 align="center">J.A.R.V.I.S.</h1>
 
-<p align="center">A desktop assistant that runs your PC by voice, with an arc-reactor HUD that listens, answers out loud, and gets things done.</p>
+<p align="center">A desktop and Android assistant that runs your PC and your phone by voice, with an arc-reactor HUD that listens, answers out loud, and gets things done.</p>
 
 <p align="center">
   <a href="https://github.com/nyancat135/jarvis/releases/latest"><img src="https://img.shields.io/github/v/release/nyancat135/jarvis?style=for-the-badge&labelColor=161616&color=1FA9CB" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/runs%20on-Linux%20%7C%20Windows%20%7C%20macOS-1FA9CB?style=for-the-badge&labelColor=161616" alt="Runs on Linux, Windows and macOS">
+  <img src="https://img.shields.io/badge/runs%20on-Linux%20%7C%20Windows%20%7C%20macOS%20%7C%20Android-1FA9CB?style=for-the-badge&labelColor=161616" alt="Runs on Linux, Windows, macOS and Android">
   <img src="https://img.shields.io/github/license/nyancat135/jarvis?style=for-the-badge&labelColor=161616&color=1FA9CB" alt="MIT License">
 </p>
 
@@ -30,6 +30,15 @@ A built-in router handles everyday commands with no model and no key. Connect an
 Replies are spoken through Fish Audio's streaming voice while the arc reactor pulses with the live audio. Add a Fish Audio key in **Settings → Voice & Wake**, or set `FISH_API_KEY` in `.env`, and J.A.R.V.I.S. speaks in the configured voice. With no key it falls back to your browser's voice, so it never has to be silent.
 
 Start talking while J.A.R.V.I.S. is speaking and it stops at once to listen.
+
+## On your phone too
+
+The Android edition is a native Kotlin app with the same HUD, the arc-reactor orb, spoken replies and a command log. Tap the microphone and talk, or type a command.
+
+- **Phone controls.** Open apps by name, set the volume, mute, turn the flashlight on or off, read and write the clipboard, and check system status.
+- **On the move.** Open links, search the web, draft an email, and keep notes with "remember that ...".
+- **Same two brains.** The offline router works with no key, and an OpenAI-compatible model adds open-ended conversation and multi-step tool calls.
+- **Same voice.** Fish Audio speaks replies when a key is saved in Settings; without a key the phone's own text-to-speech engine takes over.
 
 ## It listens on this PC
 
@@ -62,7 +71,7 @@ In the desktop app, speech recognition runs locally with Whisper. Microphone aud
 
 ## Install
 
-The quickest way is the native desktop app for Linux and Windows. It comes as one archive with `jarvis-desktop` (HUD window, tray icon, push-to-talk key, start on login, local voice) and `jarvis-server` (headless browser mode), and needs no Node.js.
+The quickest way is the native app: desktop builds for Linux and Windows, and an APK for Android. The desktop archive comes with `jarvis-desktop` (HUD window, tray icon, push-to-talk key, start on login, local voice) and `jarvis-server` (headless browser mode), and needs no Node.js.
 
 **Linux (x64)**
 
@@ -80,9 +89,13 @@ Expand-Archive jarvis-windows-x64.zip -DestinationPath jarvis
 .\jarvis\jarvis-desktop.exe
 ```
 
-On Linux the app needs GTK 3, WebKitGTK 4.1 and an AppIndicator host; on Ubuntu 24.04, run `sudo apt install libgtk-3-0t64 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libxtst6`. On Windows it uses the WebView2 runtime that ships with Windows 11 and current Windows 10.
+On Linux the app needs GTK 3, WebKitGTK 4.1 and an AppIndicator host; on Ubuntu 24.04, run `sudo apt install libgtk-3-0t64 libwebkitgtk-4.1-0 libayatana-appindicator3-1 libxtst6`. On Windows it uses the WebView2 runtime that ships with Windows 11 and current Windows 10.
 
-Then open **Settings** (the gear icon), choose **Voice & Wake**, and paste a Fish Audio key to give it a voice. Everything else works without keys.
+**Android (8.0 or newer)**
+
+Download [jarvis-android.apk](https://github.com/nyancat135/jarvis/releases/latest/download/jarvis-android.apk) on your phone and open it. Allow installs from this source when Android asks. The APK is signed with the Android debug key, which is fine for sideloading.
+
+Then open **Settings** on the desktop app (the gear icon, then **Voice & Wake**) or tap **SETTINGS** on Android, and paste a Fish Audio key to give it a voice. Everything else works without keys.
 
 <details>
 <summary>More ways to run it</summary>
@@ -107,6 +120,16 @@ cargo build --release -p jarvis-server -p jarvis-desktop
 ```
 
 Build options, environment variables and the differences between the editions are in [rust/README.md](rust/README.md).
+
+**Android app from source.** Needs JDK 17 and Android SDK Platform 35 with Build Tools 35.0.0.
+
+```bash
+git clone https://github.com/nyancat135/jarvis.git
+cd jarvis/android
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Permissions, settings and commands are listed in [android/README.md](android/README.md).
 
 </details>
 
