@@ -97,7 +97,7 @@ jobs:
           mkdir -p dist
           cp target/release/jarvis-server target/release/jarvis-desktop dist/
           cp README.md dist/README-rust.md
-          tar -czf "../${{ matrix.archive }}" -C dist .
+          tar -czf "${{ matrix.archive }}" -C dist .
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
