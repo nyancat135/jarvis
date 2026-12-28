@@ -1,0 +1,72 @@
+name: Apply 1.2.0 payload
+on:
+  push:
+    paths:
+      - '_sync/ready'
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reassemble source bundle and check out its tree
+        run: |
+          set -euo pipefail
+          cat _sync/part-*.b64 | base64 -d > /tmp/payload.bundle
+          git bundle verify /tmp/payload.bundle
+          git fetch /tmp/payload.bundle HEAD:refs/heads/applied
+          git checkout applied -- .
+          git log -1 --stat applied | tail -5
+      - name: Build HUD and sync embedded assets
+        run: |
+          set -euo pipefail
+          cd frontend
+          npm ci --no-audit --no-fund
+          npm run build
+          cd ..
+          python3 - <<'PY'
+          import glob, os, re, shutil
+          dist, hud = 'frontend/dist', 'rust/hud'
+          shutil.copyfile(f'{dist}/index.html', f'{hud}/index.html')
+          css_files = glob.glob(f'{dist}/assets/index-*.css')
+          assert len(css_files) == 1, css_files
+          css = open(css_files[0], encoding='utf-8').read()
+          kept = set()
+          def is_latin(u):
+              return '-latin-' in u and '-latin-ext-' not in u
+          def repl(m):
+              block = m.group(0)
+              urls = re.findall(r'url\(/assets/([^)]+)\)', block)
+              if not urls or any(not is_latin(u) for u in urls):
+                  return ''
+              kept.update(urls)
+              return block
+          pruned = re.sub(r'@font-face\{[^}]*\}', repl, css)
+          assert pruned.count('@font-face') == 9, pruned.count('@font-face')
+          for old in glob.glob(f'{hud}/assets/index-*.css') + glob.glob(f'{hud}/assets/index-*.js'):
+              os.remove(old)
+          open(f'{hud}/assets/{os.path.basename(css_files[0])}', 'w', encoding='utf-8').write(pruned)
+          for js in glob.glob(f'{dist}/assets/index-*.js'):
+              shutil.copyfile(js, f'{hud}/assets/{os.path.basename(js)}')
+          for font in sorted(kept):
+              shutil.copyfile(f'{dist}/assets/{font}', f'{hud}/assets/{font}')
+          for f in os.listdir(f'{hud}/assets'):
+              if (f.endswith('.woff') or f.endswith('.woff2')) and f not in kept:
+                  os.remove(f'{hud}/assets/{f}')
+          for name in ('voice-capture.html', 'voice-capture.js', 'voice-worklet.js'):
+              shutil.copyfile(f'backend/public/{name}', f'{hud}/{name}')
+          print('HUD synced:', sorted(os.listdir(f'{hud}/assets')))
+          PY
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          rm -rf _sync .github/workflows/sync-1-2.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply JARVIS 1.2.0 changes: Gmail sign-in, app launch, Google search, voice input"
+          git push origin HEAD:main
