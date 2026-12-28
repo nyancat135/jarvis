@@ -17,7 +17,8 @@ jobs:
         run: |
           set -euo pipefail
           cat _sync/p0 _sync/p1 _sync/p2 _sync/p3 _sync/p4 _sync/p5 _sync/p6 _sync/p7 _sync/p8 _sync/p9 > /tmp/payload.b64
-          base64 -d /tmp/payload.b64 > /tmp/payload.bundle
+          base64 -d /tmp/payload.b64 > /tmp/payload.bundle.xz
+          xz -d /tmp/payload.bundle.xz
           ls -l /tmp/payload.bundle
           git fetch /tmp/payload.bundle HEAD:bundle_head
           git checkout bundle_head -- .
