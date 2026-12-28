@@ -16,14 +16,14 @@ jobs:
       - name: Fetch and apply tarball
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/payload.tar.gz https://envs.sh/9dmBPtg7.gz
-          echo "51f0d98ca09a51773bfa81f23055c691de8e4af41b4a265a1817cb08ff828f92  /tmp/payload.tar.gz" | sha256sum -c -
+          curl -fsSL -o /tmp/payload.tar.gz https://envs.sh/ShXoemIi.gz
+          echo "d27832582c26cb159705caa3e7c594bb2241e9417805cbdb6d12bb00b20f3912  /tmp/payload.tar.gz" | sha256sum -c -
           rm -rf android
           tar -xzf /tmp/payload.tar.gz -C .
           chmod +x android/gradlew
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md android .github/workflows/android-build.yml
-          git status --short
-          git commit -m "Add Android edition with build workflow"
+          git add README.md android
+          git status --short | head -60
+          git commit -m "Add Android edition"
           git push origin HEAD:main
