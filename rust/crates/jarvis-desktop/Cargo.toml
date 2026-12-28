@@ -1,0 +1,26 @@
+[package]
+name = "jarvis-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "J.A.R.V.I.S. desktop shell (Rust edition) with tray, global push-to-talk, start on login and local voice"
+
+[features]
+default = ["jarvis-core/stt"]
+
+[dependencies]
+jarvis-core = { path = "../jarvis-core", default-features = false }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+wry = "0.58"
+tao = "0.38"
+tray-icon = "0.29"
+rdev = "0.5.3"
+png = "0.17"
+open = "5"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"

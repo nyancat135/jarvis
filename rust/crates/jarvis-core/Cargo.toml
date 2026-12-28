@@ -1,0 +1,42 @@
+[package]
+name = "jarvis-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Core backend for J.A.R.V.I.S. (HTTP/WS server, tools, Fish TTS, local Whisper voice input)"
+
+[features]
+default = ["stt"]
+stt = ["dep:whisper-rs"]
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+
+axum = { version = "0.8", features = ["ws"] }
+futures-util = "0.3"
+bytes = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+regex = "1"
+dotenvy = "0.15"
+dirs = "6"
+base64 = "0.22"
+percent-encoding = "2.3"
+mime_guess = "2"
+include_dir = "0.7"
+url = "2"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls-tls"] }
+async-imap = { version = "0.12", default-features = false, features = ["runtime-tokio"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+tokio-util = { version = "0.7", features = ["compat"] }
+mailparse = "0.15"
+whisper-rs = { version = "0.16", optional = true, default-features = false }

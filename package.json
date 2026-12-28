@@ -1,0 +1,27 @@
+{
+  "name": "jarvis-local-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first desktop AI assistant with a futuristic HUD, Fish Audio streaming TTS, local speech recognition, tray icon, global push-to-talk, and local PC control.",
+  "main": "desktop/main.js",
+  "scripts": {
+    "setup": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently -k -n BACKEND,FRONTEND -c cyan,yellow \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "build": "npm run build --prefix frontend",
+    "start": "npm run build && electron .",
+    "desktop": "electron .",
+    "start:web": "npm run build && npm run start --prefix backend",
+    "start:prod": "npm run start --prefix backend",
+    "icons": "python3 desktop/tools/make-icons.py"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "electron": "^45.8.2"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  }
+}

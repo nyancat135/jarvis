@@ -1,0 +1,15 @@
+[package]
+name = "jarvis-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Headless J.A.R.V.I.S. backend (Rust edition) serving the HUD and API"
+
+[features]
+default = ["jarvis-core/stt"]
+
+[dependencies]
+jarvis-core = { path = "../jarvis-core", default-features = false }
+anyhow.workspace = true
+tokio.workspace = true
