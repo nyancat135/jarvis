@@ -50,7 +50,10 @@ fn non_alnum_re() -> &'static Regex {
 }
 
 fn norm(value: &str) -> String {
-    let lowered = value.to_lowercase().replace('&', " and ");
+    let lowered = value
+        .to_lowercase()
+        .replace(['\u{2019}', '\''], "")
+        .replace('&', " and ");
     let stripped = suffix_re().replace(&lowered, "");
     let cleaned = non_alnum_re().replace_all(&stripped, " ");
     cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -63,11 +66,26 @@ fn canonical_alias(key: &str) -> Option<&'static str> {
         "vscode" | "vs code" | "code" => Some("visual studio code"),
         "explorer" | "file explorer" => Some("file explorer"),
         "edge" | "microsoft edge" => Some("microsoft edge"),
-        "steam" => Some("steam"),
+        "steam" | "steam client" => Some("steam"),
         "spotify" => Some("spotify"),
         "discord" => Some("discord"),
         "notepad" => Some("notepad"),
         "calculator" | "calc" => Some("calculator"),
+        "blender" | "blender 3d" => Some("blender"),
+        "fortnite" | "fortnight" => Some("fortnite"),
+        "firefox" | "mozilla firefox" => Some("mozilla firefox"),
+        "brave" | "brave browser" => Some("brave browser"),
+        "vlc" | "vlc player" | "vlc media player" => Some("vlc media player"),
+        "obs" | "obs studio" => Some("obs studio"),
+        "telegram" | "telegram desktop" => Some("telegram desktop"),
+        "zoom" | "zoom workplace" | "zoom meetings" => Some("zoom workplace"),
+        "slack" => Some("slack"),
+        "opera" | "opera browser" | "opera gx" => Some("opera"),
+        "word" | "microsoft word" => Some("microsoft word"),
+        "excel" | "microsoft excel" => Some("microsoft excel"),
+        "powerpoint" | "microsoft powerpoint" => Some("microsoft powerpoint"),
+        "minecraft" => Some("minecraft"),
+        "roblox" => Some("roblox"),
         _ => None,
     }
 }
@@ -81,6 +99,19 @@ fn known_process(key: &str) -> Option<&'static str> {
         "spotify" => Some("Spotify.exe"),
         "epic games launcher" | "epic" | "epic games" => Some("EpicGamesLauncher.exe"),
         "steam" => Some("steam.exe"),
+        "blender" => Some("blender.exe"),
+        "fortnite" => Some("FortniteLauncher.exe"),
+        "mozilla firefox" | "firefox" => Some("firefox.exe"),
+        "brave browser" | "brave" => Some("brave.exe"),
+        "vlc media player" | "vlc" => Some("vlc.exe"),
+        "obs studio" | "obs" => Some("obs64.exe"),
+        "telegram desktop" | "telegram" => Some("Telegram.exe"),
+        "zoom workplace" | "zoom" => Some("Zoom.exe"),
+        "slack" => Some("slack.exe"),
+        "opera" => Some("opera.exe"),
+        "microsoft word" | "word" => Some("WINWORD.EXE"),
+        "microsoft excel" | "excel" => Some("EXCEL.EXE"),
+        "microsoft powerpoint" | "powerpoint" => Some("POWERPNT.EXE"),
         _ => None,
     }
 }
@@ -284,6 +315,271 @@ fn find_discord_exe() -> String {
         .unwrap_or_default()
 }
 
+/* ── Known apps, registry, and install folder fallbacks (Windows) ─────────── */
+
+/// Windows install folders for Steam (registry first, then the default paths).
+fn steam_install_dirs() -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    #[cfg(windows)]
+    {
+        use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
+        use winreg::RegKey;
+        for (root, path, value) in [
+            (HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
+            (HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+            (HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath"),
+        ] {
+            if let Ok(key) = RegKey::predef(root).open_subkey_with_flags(path, KEY_READ) {
+                if let Ok(found) = key.get_value::<String, _>(value) {
+                    let dir = PathBuf::from(found.replace('/', "\\"));
+                    if dir.exists() && !dirs.contains(&dir) {
+                        dirs.push(dir);
+                    }
+                }
+            }
+        }
+    }
+    let pf = std::env::var("ProgramFiles").unwrap_or_else(|_| "C:\\Program Files".to_string());
+    let pf86 = std::env::var("ProgramFiles(x86)").unwrap_or_else(|_| "C:\\Program Files (x86)".to_string());
+    for dir in [PathBuf::from(&pf86).join("Steam"), PathBuf::from(&pf).join("Steam")] {
+        if dir.exists() && !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    }
+    dirs
+}
+
+fn find_blender_paths(pf: &str, pf86: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for base in [pf, pf86] {
+        let root = PathBuf::from(base).join("Blender Foundation");
+        let Ok(entries) = std::fs::read_dir(&root) else { continue };
+        let mut dirs: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_dir())
+            .collect();
+        dirs.sort();
+        dirs.reverse();
+        for dir in dirs {
+            let exe = dir.join("blender.exe");
+            if exe.is_file() {
+                out.push(exe.to_string_lossy().to_string());
+            }
+        }
+    }
+    out
+}
+
+/// Friendly app name for an executable stem found in the registry.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn friendly_exe_name(stem: &str) -> String {
+    let lower = stem.to_lowercase();
+    match lower.as_str() {
+        "winword" => "Microsoft Word".to_string(),
+        "excel" => "Microsoft Excel".to_string(),
+        "powerpnt" => "Microsoft PowerPoint".to_string(),
+        "outlook" => "Microsoft Outlook".to_string(),
+        "onenote" => "Microsoft OneNote".to_string(),
+        "msedge" => "Microsoft Edge".to_string(),
+        "chrome" => "Google Chrome".to_string(),
+        "firefox" => "Mozilla Firefox".to_string(),
+        "brave" => "Brave Browser".to_string(),
+        "opera" => "Opera".to_string(),
+        "vlc" => "VLC media player".to_string(),
+        "obs64" => "OBS Studio".to_string(),
+        "code" => "Visual Studio Code".to_string(),
+        "blender" => "Blender".to_string(),
+        "steam" => "Steam".to_string(),
+        "spotify" => "Spotify".to_string(),
+        "discord" => "Discord".to_string(),
+        "telegram" => "Telegram Desktop".to_string(),
+        "zoom" => "Zoom Workplace".to_string(),
+        "slack" => "Slack".to_string(),
+        "epicgameslauncher" => "Epic Games Launcher".to_string(),
+        "notepad++" => "Notepad++".to_string(),
+        "qbittorrent" => "qBittorrent".to_string(),
+        "gimp-3.0" | "gimp-2.10" | "gimp" => "GIMP".to_string(),
+        _ => {
+            let cleaned: String = lower
+                .chars()
+                .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { ' ' })
+                .collect();
+            let words: Vec<String> = cleaned
+                .split_whitespace()
+                .map(|word| {
+                    let mut chars = word.chars();
+                    match chars.next() {
+                        Some(first) => format!("{}{}", first.to_uppercase(), chars.as_str()),
+                        None => String::new(),
+                    }
+                })
+                .filter(|word| !word.is_empty())
+                .collect();
+            if words.is_empty() {
+                stem.to_string()
+            } else {
+                words.join(" ")
+            }
+        }
+    }
+}
+
+/// Installed programs registered under `App Paths` in the registry. Many
+/// installers register here even when no Start Menu shortcut exists.
+fn registry_app_paths() -> Vec<ScannedApp> {
+    #[cfg(windows)]
+    {
+        use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
+        use winreg::RegKey;
+        let mut entries = Vec::new();
+        let skip_re = Regex::new(r"(?i)unins|update|setup|helper|crash|report|elevat|repair|service|agent|notification|squirrel").unwrap();
+        let roots = [
+            (HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths"),
+            (HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths"),
+            (HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths"),
+        ];
+        let mut seen_targets: HashSet<String> = HashSet::new();
+        for (root, path) in roots {
+            let Ok(key) = RegKey::predef(root).open_subkey_with_flags(path, KEY_READ) else { continue };
+            let Ok(names) = key.enum_keys() else { continue };
+            for sub_name in names.flatten().take(300) {
+                let stem = sub_name
+                    .trim_end_matches(".exe")
+                    .trim_end_matches(".EXE")
+                    .to_string();
+                if stem.is_empty() || skip_re.is_match(&stem) {
+                    continue;
+                }
+                let Ok(sub) = key.open_subkey_with_flags(&sub_name, KEY_READ) else { continue };
+                let target = match sub.get_value::<String, _>("") {
+                    Ok(value) => value,
+                    Err(_) => continue,
+                };
+                let target = target.trim().trim_matches('"').to_string();
+                let lower = target.to_lowercase();
+                if !lower.ends_with(".exe") || !Path::new(&target).is_file() {
+                    continue;
+                }
+                if lower.contains("\\windows\\system32\\") || lower.contains("\\windows\\syswow64\\") {
+                    continue;
+                }
+                let exe_name = Path::new(&target)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                if !seen_targets.insert(exe_name.to_lowercase()) {
+                    continue;
+                }
+                if let Some(entry) = make_entry(
+                    &friendly_exe_name(&stem),
+                    &target,
+                    EntryOpts {
+                        source: "registry",
+                        process_name: exe_name,
+                        ..Default::default()
+                    },
+                ) {
+                    entries.push(entry);
+                }
+            }
+        }
+        entries
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
+/// Shallow scan of Program Files and LocalAppData\Programs for portable-style
+/// installs that have no shortcut and no registry entry. Conservative: an exe
+/// must share its name with the folder it sits in.
+fn scan_program_dirs_win() -> Vec<ScannedApp> {
+    #[cfg(windows)]
+    {
+        let pf = std::env::var("ProgramFiles").unwrap_or_else(|_| "C:\\Program Files".to_string());
+        let pf86 = std::env::var("ProgramFiles(x86)").unwrap_or_else(|_| "C:\\Program Files (x86)".to_string());
+        let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+        let mut roots = vec![PathBuf::from(pf), PathBuf::from(pf86)];
+        if !local.is_empty() {
+            roots.push(PathBuf::from(local).join("Programs"));
+        }
+        let skip_dir_re = Regex::new(
+            r"(?i)^(windows|windowsapps|common files|internet explorer|dotnet|microsoft office|microsoft visual|microsoft\.net|reference assemblies|uninstall|temp|package cache|nodejs|python|git|cmake|llvm|java|jdk|docker|nvidia|intel|amd|realtek|windows defender|windows nt|windows mail|windows media|windows portable|msbuild|microsoft sdks|windows kits|modifiablewindowsapps|epic games|steam|google|mozilla|brave|discord|microsoft edge|obs-studio|videolan|notepad\+\+|blender foundation|programs?)$",
+        )
+        .unwrap();
+        let skip_exe_re = Regex::new(
+            r"(?i)unins|update|setup|install|helper|crash|report|elevat|repair|service|agent|vcredist|dxsetup|redist|launcher|crashpad|werfault",
+        )
+        .unwrap();
+        let exe_filter = |name: &str, _: &Path| name.to_lowercase().ends_with(".exe") && !skip_exe_re.is_match(name);
+        let mut entries = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
+        for root in &roots {
+            let Ok(read_dir) = std::fs::read_dir(root) else { continue };
+            let mut dirs: Vec<PathBuf> = read_dir
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect();
+            dirs.sort();
+            for dir in dirs.into_iter().take(100) {
+                if entries.len() >= 40 {
+                    break;
+                }
+                let folder = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                if folder.is_empty() || skip_dir_re.is_match(&folder) {
+                    continue;
+                }
+                let folder_tokens = tokens_of(&folder);
+                let Some(first) = folder_tokens.first().cloned() else { continue };
+                if first.len() < 3 {
+                    continue;
+                }
+                let folder_norm = norm(&folder);
+                let exes = walk(&dir, 2, 10, &exe_filter);
+                for exe in exes {
+                    let Some(stem) = exe.file_stem().map(|s| s.to_string_lossy().to_string()) else { continue };
+                    let stem_norm = norm(&stem);
+                    let stem_tokens = tokens_of(&stem);
+                    let matches = stem_norm == folder_norm
+                        || stem_tokens.iter().any(|token| {
+                            token == &first
+                                || (first.len() >= 4 && token.starts_with(&first))
+                                || (token.len() >= 4 && first.starts_with(token.as_str()) && token.len() >= 4)
+                        });
+                    if !matches {
+                        continue;
+                    }
+                    let key = folder_norm.clone();
+                    if !seen.insert(key) {
+                        break;
+                    }
+                    let process = exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                    if let Some(entry) = make_entry(
+                        &folder,
+                        &exe.to_string_lossy(),
+                        EntryOpts {
+                            source: "installed",
+                            process_name: process,
+                            ..Default::default()
+                        },
+                    ) {
+                        entries.push(entry);
+                    }
+                    break;
+                }
+            }
+        }
+        entries
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
 fn known_windows_apps() -> Vec<ScannedApp> {
     let pf = std::env::var("ProgramFiles").unwrap_or_else(|_| "C:\\Program Files".to_string());
     let pf86 = std::env::var("ProgramFiles(x86)").unwrap_or_else(|_| "C:\\Program Files (x86)".to_string());
@@ -311,87 +607,159 @@ fn known_windows_apps() -> Vec<ScannedApp> {
         path.to_string_lossy().to_string()
     };
     struct Spec {
-        name: &'static str,
+        name: String,
         paths: Vec<String>,
-        process: &'static str,
-        exclude_update: bool,
+        process: String,
     }
-    let specs = vec![
-        Spec {
-            name: "Google Chrome",
-            paths: vec![
-                join(&pf, &["Google", "Chrome", "Application", "chrome.exe"]),
-                join(&pf86, &["Google", "Chrome", "Application", "chrome.exe"]),
-                join(&local, &["Google", "Chrome", "Application", "chrome.exe"]),
-            ],
-            process: "chrome.exe",
-            exclude_update: false,
-        },
-        Spec {
-            name: "Microsoft Edge",
-            paths: vec![
-                join(&pf86, &["Microsoft", "Edge", "Application", "msedge.exe"]),
-                join(&pf, &["Microsoft", "Edge", "Application", "msedge.exe"]),
-            ],
-            process: "msedge.exe",
-            exclude_update: false,
-        },
-        Spec {
-            name: "Discord",
-            paths: vec![find_discord_exe(), join(&local, &["Discord", "Update.exe"])],
-            process: "Discord.exe",
-            exclude_update: true,
-        },
-        Spec {
-            name: "Visual Studio Code",
-            paths: vec![
-                join(&local, &["Programs", "Microsoft VS Code", "Code.exe"]),
-                join(&pf, &["Microsoft VS Code", "Code.exe"]),
-            ],
-            process: "Code.exe",
-            exclude_update: false,
-        },
-        Spec {
-            name: "Spotify",
-            paths: vec![
-                join(&roaming, &["Spotify", "Spotify.exe"]),
-                join(
-                    &local,
-                    &["Microsoft", "WindowsApps", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0", "Spotify.exe"],
-                ),
-            ],
-            process: "Spotify.exe",
-            exclude_update: false,
-        },
-        Spec {
-            name: "Epic Games Launcher",
-            paths: vec![
-                join(&pf86, &["Epic Games", "Launcher", "Portal", "Binaries", "Win32", "EpicGamesLauncher.exe"]),
-                join(&pf, &["Epic Games", "Launcher", "Portal", "Binaries", "Win64", "EpicGamesLauncher.exe"]),
-            ],
-            process: "EpicGamesLauncher.exe",
-            exclude_update: false,
-        },
-        Spec {
-            name: "Steam",
-            paths: vec![join(&pf86, &["Steam", "steam.exe"]), join(&pf, &["Steam", "steam.exe"])],
-            process: "steam.exe",
-            exclude_update: false,
-        },
+    let mut specs: Vec<Spec> = Vec::new();
+    let mut add = |name: &str, paths: Vec<String>, process: &str| {
+        specs.push(Spec {
+            name: name.to_string(),
+            paths,
+            process: process.to_string(),
+        });
+    };
+    add(
+        "Google Chrome",
+        vec![
+            join(&pf, &["Google", "Chrome", "Application", "chrome.exe"]),
+            join(&pf86, &["Google", "Chrome", "Application", "chrome.exe"]),
+            join(&local, &["Google", "Chrome", "Application", "chrome.exe"]),
+        ],
+        "chrome.exe",
+    );
+    add(
+        "Microsoft Edge",
+        vec![
+            join(&pf86, &["Microsoft", "Edge", "Application", "msedge.exe"]),
+            join(&pf, &["Microsoft", "Edge", "Application", "msedge.exe"]),
+        ],
+        "msedge.exe",
+    );
+    add("Discord", vec![find_discord_exe()], "Discord.exe");
+    add(
+        "Visual Studio Code",
+        vec![
+            join(&local, &["Programs", "Microsoft VS Code", "Code.exe"]),
+            join(&pf, &["Microsoft VS Code", "Code.exe"]),
+        ],
+        "Code.exe",
+    );
+    add(
+        "Spotify",
+        vec![
+            join(&roaming, &["Spotify", "Spotify.exe"]),
+            join(&local, &["Microsoft", "WindowsApps", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0", "Spotify.exe"]),
+        ],
+        "Spotify.exe",
+    );
+    add(
+        "Epic Games Launcher",
+        vec![
+            join(&pf86, &["Epic Games", "Launcher", "Portal", "Binaries", "Win32", "EpicGamesLauncher.exe"]),
+            join(&pf, &["Epic Games", "Launcher", "Portal", "Binaries", "Win64", "EpicGamesLauncher.exe"]),
+        ],
+        "EpicGamesLauncher.exe",
+    );
+    let steam_exes: Vec<String> = steam_install_dirs()
+        .iter()
+        .map(|dir| dir.join("steam.exe").to_string_lossy().to_string())
+        .collect();
+    add("Steam", steam_exes, "steam.exe");
+    add(
+        "Mozilla Firefox",
+        vec![
+            join(&pf, &["Mozilla Firefox", "firefox.exe"]),
+            join(&pf86, &["Mozilla Firefox", "firefox.exe"]),
+        ],
+        "firefox.exe",
+    );
+    add(
+        "Brave Browser",
+        vec![
+            join(&pf, &["BraveSoftware", "Brave-Browser", "Application", "brave.exe"]),
+            join(&local, &["BraveSoftware", "Brave-Browser", "Application", "brave.exe"]),
+        ],
+        "brave.exe",
+    );
+    add(
+        "VLC media player",
+        vec![
+            join(&pf, &["VideoLAN", "VLC", "vlc.exe"]),
+            join(&pf86, &["VideoLAN", "VLC", "vlc.exe"]),
+        ],
+        "vlc.exe",
+    );
+    add(
+        "OBS Studio",
+        vec![
+            join(&pf, &["obs-studio", "bin", "64bit", "obs64.exe"]),
+            join(&local, &["Programs", "obs-studio", "bin", "64bit", "obs64.exe"]),
+        ],
+        "obs64.exe",
+    );
+    add(
+        "Telegram Desktop",
+        vec![
+            join(&roaming, &["Telegram Desktop", "Telegram.exe"]),
+            join(&local, &["Programs", "Telegram Desktop", "Telegram.exe"]),
+        ],
+        "Telegram.exe",
+    );
+    add(
+        "Zoom Workplace",
+        vec![
+            join(&roaming, &["Zoom", "bin", "Zoom.exe"]),
+            join(&local, &["Programs", "Zoom", "bin", "Zoom.exe"]),
+        ],
+        "Zoom.exe",
+    );
+    add(
+        "Slack",
+        vec![
+            join(&local, &["slack", "slack.exe"]),
+            join(&local, &["Programs", "Slack", "slack.exe"]),
+        ],
+        "slack.exe",
+    );
+    add(
+        "Opera",
+        vec![
+            join(&local, &["Programs", "Opera", "opera.exe"]),
+            join(&local, &["Opera", "opera.exe"]),
+        ],
+        "opera.exe",
+    );
+    let blender_paths = find_blender_paths(&pf, &pf86);
+    if !blender_paths.is_empty() {
+        add("Blender", blender_paths, "blender.exe");
+    }
+    let fortnite_paths = vec![
+        join(&pf86, &["Epic Games", "Fortnite", "FortniteGame", "Binaries", "Win64", "FortniteLauncher.exe"]),
+        join(&pf, &["Epic Games", "Fortnite", "FortniteGame", "Binaries", "Win64", "FortniteLauncher.exe"]),
+        join(&pf86, &["Epic Games", "Fortnite", "FortniteGame", "Binaries", "Win64", "FortniteClient-Win64-Shipping.exe"]),
+        join(&pf, &["Epic Games", "Fortnite", "FortniteGame", "Binaries", "Win64", "FortniteClient-Win64-Shipping.exe"]),
     ];
+    if fortnite_paths.iter().any(|p| Path::new(p).is_file()) {
+        add("Fortnite", fortnite_paths, "FortniteLauncher.exe");
+    }
     let mut entries = Vec::new();
     for spec in specs {
         let found = spec
             .paths
             .iter()
-            .find(|p| !p.is_empty() && Path::new(p).exists() && (!spec.exclude_update || !p.ends_with("Update.exe")));
+            .find(|p| !p.is_empty() && Path::new(p).is_file());
         if let Some(path) = found {
+            let process = Path::new(path)
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| spec.process.clone());
             if let Some(entry) = make_entry(
-                spec.name,
+                &spec.name,
                 path,
                 EntryOpts {
                     source: "known",
-                    process_name: spec.process.to_string(),
+                    process_name: process,
                     ..Default::default()
                 },
             ) {
@@ -583,7 +951,7 @@ async fn scan_windows() -> Vec<ScannedApp> {
     };
     let mut shortcuts: Vec<PathBuf> = Vec::new();
     for menu in &start_menus {
-        shortcuts.extend(walk(menu, 4, 200, &shortcut_filter));
+        shortcuts.extend(walk(menu, 5, 400, &shortcut_filter));
     }
     let exclude_re = Regex::new(r"(?i)uninstall|help|website|readme|documentation|release notes").unwrap();
     let mut filtered: Vec<PathBuf> = shortcuts
@@ -593,7 +961,8 @@ async fn scan_windows() -> Vec<ScannedApp> {
             !exclude_re.is_match(&base)
         })
         .collect();
-    filtered.truncate(180);
+    filtered.sort();
+    filtered.truncate(600);
     let resolved = resolve_windows_shortcuts(&filtered).await;
     let ext_re = Regex::new(r"(?i)\.(lnk|url)$").unwrap();
     let shortcut_suffix_re = Regex::new(r"(?i)\s*-\s*Shortcut$").unwrap();
@@ -625,6 +994,8 @@ async fn scan_windows() -> Vec<ScannedApp> {
         }
     }
     entries.extend(known_windows_apps());
+    entries.extend(registry_app_paths());
+    entries.extend(scan_program_dirs_win());
     if let Ok(program_data) = std::env::var("ProgramData") {
         entries.extend(parse_epic_manifests(
             &PathBuf::from(program_data)
@@ -634,13 +1005,8 @@ async fn scan_windows() -> Vec<ScannedApp> {
                 .join("Manifests"),
         ));
     }
-    let pf = std::env::var("ProgramFiles").unwrap_or_else(|_| "C:\\Program Files".to_string());
-    let pf86 = std::env::var("ProgramFiles(x86)").unwrap_or_else(|_| "C:\\Program Files (x86)".to_string());
-    for steam in [PathBuf::from(&pf86).join("Steam"), PathBuf::from(&pf).join("Steam")] {
-        if steam.exists() {
-            entries.extend(parse_steam_libraries(&steam));
-            break;
-        }
+    for steam in steam_install_dirs() {
+        entries.extend(parse_steam_libraries(&steam));
     }
     entries
 }
@@ -770,11 +1136,13 @@ fn source_score(source: &str) -> i32 {
     match source {
         "known" => 100,
         "custom" => 95,
+        "registry" => 90,
         "applications" => 85,
         "epic" => 75,
         "steam" => 75,
         "system" => 70,
         "start_menu" => 65,
+        "installed" => 55,
         _ => 50,
     }
 }
@@ -940,52 +1308,130 @@ pub async fn rescan_apps(ctx: &Ctx, silent: bool) -> Value {
 
 /* ── App matching and launching ───────────────────────────────────────────── */
 
-fn score_app(name: &str, target_key: &str, has_canonical: bool) -> i32 {
-    let n = norm(name);
-    if n == target_key {
+/// Singularize a simple English plural so "blenders" matches "Blender".
+fn singular(token: &str) -> String {
+    let len = token.len();
+    if len > 4 && token.ends_with("ies") {
+        format!("{}y", &token[..len - 3])
+    } else if len > 4
+        && token.ends_with("es")
+        && (token.ends_with("ses") || token.ends_with("xes") || token.ends_with("zes") || token.ends_with("ches") || token.ends_with("shes"))
+    {
+        token[..len - 2].to_string()
+    } else if len > 3 && token.ends_with('s') && !token.ends_with("ss") {
+        token[..len - 1].to_string()
+    } else {
+        token.to_string()
+    }
+}
+
+fn tokens_of(value: &str) -> Vec<String> {
+    norm(value)
+        .split_whitespace()
+        .map(singular)
+        .filter(|token| !token.is_empty())
+        .collect()
+}
+
+fn edit_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    let mut current = vec![0usize; b.len() + 1];
+    for i in 1..=a.len() {
+        current[0] = i;
+        for j in 1..=b.len() {
+            let cost = if a[i - 1] == b[j - 1] { 0 } else { 1 };
+            current[j] = (prev[j] + 1)
+                .min(current[j - 1] + 1)
+                .min(prev[j - 1] + cost);
+        }
+        std::mem::swap(&mut prev, &mut current);
+    }
+    prev[b.len()]
+}
+
+/// Compare two normalized singular tokens, allowing common speech variations.
+fn tokens_match(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    if short.len() >= 4 && long.starts_with(short) {
+        let rest = &long[short.len()..];
+        if rest.chars().all(|ch| ch.is_ascii_digit()) || rest.len() <= 2 {
+            return true;
+        }
+    }
+    if short.len() >= 4 && long.ends_with(short) {
+        return true;
+    }
+    short.len() >= 5 && edit_distance(a, b) <= 1
+}
+
+fn score_target(app_name: &str, target: &str) -> i32 {
+    let n = norm(app_name);
+    let key = norm(target);
+    if n.is_empty() || key.is_empty() {
+        return 0;
+    }
+    if n == key {
         return 100;
     }
-    if has_canonical && n == target_key {
-        return 95;
-    }
-    if n.starts_with(target_key) {
+    if n.starts_with(&key) {
         return 75;
     }
-    if n.contains(target_key) {
+    if n.contains(&key) {
         return 55;
     }
-    let q_tokens: Vec<&str> = target_key.split(' ').collect();
-    let n_tokens: Vec<&str> = n.split(' ').collect();
-    let overlap = q_tokens
-        .iter()
-        .filter(|t| n_tokens.iter().any(|nt| nt == *t || nt.starts_with(**t)))
-        .count();
-    if overlap == q_tokens.len() {
-        return 45 + overlap as i32;
+    let q = tokens_of(target);
+    let n_tokens = tokens_of(app_name);
+    if q.is_empty() || n_tokens.is_empty() {
+        return 0;
     }
-    if q_tokens.len() == 1 && n_tokens.iter().any(|t| t.starts_with(q_tokens[0])) {
-        return 40;
+    let matched = q
+        .iter()
+        .filter(|qt| n_tokens.iter().any(|nt| tokens_match(qt, nt)))
+        .count();
+    if matched == q.len() {
+        return if q.len() == 1 {
+            68
+        } else {
+            48 + matched as i32
+        };
+    }
+    if q.len() == 1 && matched == 1 {
+        return 60;
     }
     0
 }
 
-/// Find the best indexed app for a spoken name (same scoring as the Node backend).
+/// Find the best indexed app for a spoken name. Matches exact names, aliases,
+/// plurals ("blenders" -> Blender), small typos and partial names.
 pub fn find_app(ctx: &Ctx, query: &str) -> Option<AppEntry> {
     let raw = query.trim();
     let key = norm(raw);
-    if key.is_empty() {
+    if key.chars().count() < 2 {
         return None;
     }
     let apps = ctx.db.list_apps("", "").unwrap_or_default();
     if apps.is_empty() {
         return None;
     }
-    let canonical = canonical_alias(&key);
-    let target_key = canonical.map(norm).unwrap_or_else(|| key.clone());
+    let singular_key = tokens_of(raw).join(" ");
+    let canonical = canonical_alias(&key).or_else(|| canonical_alias(&singular_key));
+    let mut targets: Vec<String> = vec![key, singular_key];
+    if let Some(alias) = canonical {
+        targets.push(alias.to_string());
+    }
     let mut best: Option<AppEntry> = None;
     let mut best_score = 0;
     for app in apps {
-        let mut score = score_app(&app.name, &target_key, canonical.is_some());
+        let mut score = targets
+            .iter()
+            .map(|target| score_target(&app.name, target))
+            .max()
+            .unwrap_or(0);
         if raw.eq_ignore_ascii_case("epic games") && app.name.to_lowercase().contains("launcher") {
             score += 20;
         }
@@ -994,7 +1440,7 @@ pub fn find_app(ctx: &Ctx, query: &str) -> Option<AppEntry> {
             best_score = score;
         }
     }
-    if best_score >= 40 {
+    if best_score >= 45 {
         best
     } else {
         None
@@ -1014,17 +1460,14 @@ fn launch_resolved(app: &AppEntry) -> Result<(), String> {
         if app.launch_type == "command" {
             return launch_detached(&app.path, &args, cwd.as_deref());
         }
-        if app.launch_type == "uri" {
-            let cmd_args = vec!["/d".into(), "/c".into(), "start".into(), String::new(), app.path.clone()];
-            return launch_detached("cmd.exe", &cmd_args, None);
-        }
-        if app.launch_type == "app" {
+        // URLs schemes (steam://, com.epicgames.launcher://), Start Menu
+        // shortcuts (.lnk/.url) and packaged apps go through ShellExecuteEx.
+        if app.launch_type == "uri" || app.launch_type == "app" {
             return open_with_default(&app.path);
         }
         let lower = app.path.to_lowercase();
         if lower.ends_with(".lnk") || lower.ends_with(".url") {
-            let cmd_args = vec!["/d".into(), "/c".into(), "start".into(), String::new(), app.path.clone()];
-            return launch_detached("cmd.exe", &cmd_args, None);
+            return open_with_default(&app.path);
         }
         return launch_detached(&app.path, &args, cwd.as_deref());
     }
@@ -1073,7 +1516,7 @@ pub async fn launch_app(ctx: &Ctx, query: &str) -> Value {
         app = find_app(ctx, query);
     }
     let label = if query.trim().is_empty() { "that app".to_string() } else { query.trim().to_string() };
-    let Some(app) = app else {
+    let Some(mut app) = app else {
         let detail = format!("No indexed app or game matches \"{label}\"");
         activity::log_activity(ctx, "app", &format!("Could not open {label}"), &detail, "error");
         return json!({
@@ -1083,8 +1526,28 @@ pub async fn launch_app(ctx: &Ctx, query: &str) -> Value {
             "error": detail
         });
     };
-    match launch_resolved(&app) {
+    let mut result = launch_resolved(&app);
+    if let Err(error) = &result {
+        let missing = error.contains("No such file")
+            || error.contains("os error 2")
+            || error.contains("ENOENT")
+            || error.contains("cannot find the file");
+        if missing {
+            // The index can be stale after an app update or move: rescan once and retry.
+            rescan_apps(ctx, true).await;
+            if let Some(retry) = find_app(ctx, query) {
+                if (retry.id != app.id || retry.path != app.path) && launch_resolved(&retry).is_ok() {
+                    app = retry;
+                    result = Ok(());
+                }
+            }
+        }
+    }
+    match result {
         Ok(()) => {
+            if !app.process_name.is_empty() && app.process_name.to_lowercase() != "explorer.exe" {
+                crate::system::focus_process_window(&app.process_name, 1800);
+            }
             let _ = ctx.db.record_app_launch(app.id);
             let is_game = app.kind == "game";
             activity::log_activity_meta(
@@ -1388,6 +1851,37 @@ mod tests {
         assert_eq!(find_app(&ctx, "epic launcher").unwrap().name, "Epic Games Launcher");
         assert!(find_app(&ctx, "nonexistent app").is_none());
         assert!(find_app(&ctx, "  ").is_none());
+    }
+
+    #[test]
+    fn find_app_handles_plurals_typos_and_new_aliases() {
+        let ctx = test_ctx("fuzzy");
+        let entries = vec![
+            entry("Blender", "C:\\Program Files\\Blender Foundation\\Blender 4.2\\blender.exe", "known", "path", "blender.exe"),
+            entry("Fortnite", "C:\\Program Files\\Epic Games\\Fortnite\\FortniteLauncher.exe", "known", "path", "FortniteLauncher.exe"),
+            entry("Steam", "C:\\Program Files (x86)\\Steam\\steam.exe", "known", "path", "steam.exe"),
+            entry("OBS Studio", "C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe", "known", "path", "obs64.exe"),
+            entry("VLC media player", "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe", "known", "path", "vlc.exe"),
+            entry("Team Fortress 2", "steam://rungameid/440", "steam", "uri", ""),
+        ];
+        ctx.db.replace_scanned_apps(&entries, "2026-01-01T00:00:00.000Z").unwrap();
+        assert_eq!(find_app(&ctx, "blenders").unwrap().name, "Blender");
+        assert_eq!(find_app(&ctx, "Blender").unwrap().name, "Blender");
+        assert_eq!(find_app(&ctx, "blendr").unwrap().name, "Blender");
+        assert_eq!(find_app(&ctx, "fortnites").unwrap().name, "Fortnite");
+        assert_eq!(find_app(&ctx, "steam").unwrap().name, "Steam");
+        assert_eq!(find_app(&ctx, "obs").unwrap().name, "OBS Studio");
+        assert_eq!(find_app(&ctx, "vlc").unwrap().name, "VLC media player");
+        assert_eq!(find_app(&ctx, "team fortress").unwrap().name, "Team Fortress 2");
+        assert!(find_app(&ctx, "photoshop").is_none());
+        assert_eq!(norm("Assassin's Creed"), "assassins creed");
+        assert_eq!(singular("blenders"), "blender");
+        assert_eq!(singular("fortnites"), "fortnite");
+        assert_eq!(singular("stories"), "story");
+        assert_eq!(singular("class"), "class");
+        assert!(tokens_match("blender", "blenders"));
+        assert!(tokens_match("fortnite", "fortnite"));
+        assert!(!tokens_match("fortnite", "forza"));
     }
 
     #[test]

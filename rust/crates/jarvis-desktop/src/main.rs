@@ -142,6 +142,12 @@ fn run() -> anyhow::Result<()> {
     // Global hold-to-talk. Calls into VoiceService enter the backend Tokio runtime.
     let hotkey = hotkey::start_listener(services.voice(), backend_rt, &hotkey_label);
     let ptt_mode = hotkey.mode();
+    if ptt_mode == "unavailable" {
+        log_line(
+            Some(&data_dir),
+            "global push-to-talk hotkey could not start; use the microphone button in the HUD or type your command",
+        );
+    }
     let platform = bridge::platform_name();
     let base_url = format!("http://127.0.0.1:{port}");
 
@@ -309,6 +315,9 @@ fn create_desktop<T: 'static>(
             }
             false
         });
+    // Both webviews must use the same browser arguments when they share a data
+    // folder, so the capture window gets the same flags as the HUD.
+    let main_builder = apply_windows_webview_args(main_builder);
     let main_webview = build_webview(main_builder, &main_window)?;
     if !state.start_hidden {
         main_window.set_visible(true);
@@ -328,13 +337,16 @@ fn create_desktop<T: 'static>(
         .with_decorations(false)
         .build(elwt)?;
     let capture_url = format!("{}/voice-capture.html", state.base_url);
+    // Autoplay must be on: WebView2 otherwise blocks the AudioContext of this
+    // hidden window (autoplay policy), so the microphone graph never runs.
     let capture_builder = WebViewBuilder::new()
         .with_url(capture_url.as_str())
-        .with_autoplay(false)
+        .with_autoplay(true)
         .with_permission_handler(|kind: PermissionKind| match kind {
             PermissionKind::Microphone => PermissionResponse::Allow,
             _ => PermissionResponse::Default,
         });
+    let capture_builder = apply_windows_webview_args(capture_builder);
     let capture_webview = build_webview(capture_builder, &capture_window)?;
     state.capture_window = Some(capture_window);
     state.capture_webview = Some(capture_webview);
@@ -353,6 +365,23 @@ fn create_desktop<T: 'static>(
         ),
     }
     Ok(())
+}
+
+/// Extra WebView2 flags for both windows: keep the autoplay policy that lets
+/// the hidden capture window run its AudioContext, and stop Windows from
+/// throttling timers/audio in hidden or occluded windows.
+#[cfg(windows)]
+const WINDOWS_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
+
+#[cfg(windows)]
+fn apply_windows_webview_args(builder: WebViewBuilder<'_>) -> WebViewBuilder<'_> {
+    use wry::WebViewBuilderExtWindows;
+    builder.with_additional_browser_args(WINDOWS_BROWSER_ARGS)
+}
+
+#[cfg(not(windows))]
+fn apply_windows_webview_args(builder: WebViewBuilder<'_>) -> WebViewBuilder<'_> {
+    builder
 }
 
 /// Build the platform webview. Linux uses the GTK container of the tao window,

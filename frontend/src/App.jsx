@@ -299,6 +299,7 @@ export default function App() {
             setMessages([greetingMessage()]);
             break;
           case 'settings_changed':
+          case 'gmail_status':
             if (!refreshTimerRef.current) {
               refreshTimerRef.current = setTimeout(() => {
                 refreshTimerRef.current = null;
@@ -977,6 +978,7 @@ export default function App() {
         health={health}
         onClose={() => setSettingsOpen(false)}
         onSaved={handleSettingsSaved}
+        onRefresh={refreshHealth}
         onTestVoice={handleTestVoice}
         pushToast={pushToast}
         onRescan={handleRescan}

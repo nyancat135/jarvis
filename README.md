@@ -18,8 +18,9 @@ Hold **Ctrl + Shift + Space** in any application and say what you want. J.A.R.V.
 
 J.A.R.V.I.S. lives in your system tray, starts with your session, and listens from any application, even while its window is hidden. Hold the push-to-talk key in your editor, your game or on the desktop, speak, and let go. Or turn on **Wake** and just say "Jarvis".
 
-- **Apps and games.** Finds installed applications and games by name, including Steam libraries and Epic Games titles, and opens or closes them.
-- **Email.** Reads, searches and summarizes threads, drafts replies, and sends them over IMAP/SMTP.
+- **Apps and games.** Opens installed applications and games by name, even when they are not running yet. Finds them in the Start Menu, the registry, common install folders, Steam libraries and Epic Games, focuses the window after launch, and forgives small typos like "blenders" or "fortnites".
+- **Gmail.** Connect your own Google account with the normal Google sign-in. JARVIS checks unread mail, reads, searches and summarizes threads, writes replies and sends them after you confirm. Tokens stay on your PC, encrypted on Windows, refresh by themselves, and never reach the HUD. Other mailboxes work over IMAP/SMTP.
+- **Google search.** Ask it to search something and it opens the Google results in a new browser tab (or a new tab in the open browser) and says a short line.
 - **System.** Volume, brightness, lock screen, screenshots, clipboard, URLs and file search.
 - **Shell and memory.** Runs shell commands, asks for confirmation before anything destructive, and keeps facts between sessions ("remember that my favorite editor is VS Code").
 
@@ -42,7 +43,7 @@ The Android edition is a native Kotlin app with the same HUD, the arc-reactor or
 
 ## It listens on this PC
 
-In the desktop app, speech recognition runs locally with Whisper. Microphone audio stays on your machine; only the text of your command reaches the assistant. Click the orb to talk, hold the push-to-talk key, or turn on the wake word. The speech model downloads once and works offline after that.
+In the desktop app, speech recognition runs locally with Whisper. Microphone audio stays on your machine; only the text of your command reaches the assistant. Click the orb to talk, hold the push-to-talk key, or turn on the wake word. Pick your microphone in **Settings → Voice & Wake** if the default device does not hear you. If the microphone is blocked or silent, JARVIS says so on screen with the step to fix it. The speech model downloads once and works offline after that.
 
 ## One drawer for the whole setup
 
@@ -66,8 +67,21 @@ In the desktop app, speech recognition runs locally with Whisper. Microphone aud
 
 - **Fish Audio** for the streaming voice ([get a key](https://fish.audio/go-api/)).
 - **OpenAI-compatible LLMs** such as OpenAI, OpenRouter, Groq, LM Studio or vLLM, and local **Ollama**. Everyday commands need no model at all.
-- **Mailboxes**: Gmail (with an app password), Outlook / Microsoft 365, or any IMAP + SMTP server.
+- **Mailboxes**: Gmail with Google sign-in (no app password), or any mailbox with IMAP + SMTP.
+- **Google search**: opens `google.com/search` in your default browser.
 - **Installed apps and games**: Start Menu and registry entries, Steam libraries, Epic Games, `/Applications` and `.desktop` entries, plus your own shortcuts.
+
+## Connect Gmail (one time, in your browser)
+
+JARVIS uses your own free Google Cloud project, so your mail goes straight between Google and this PC. No password or app password is typed into JARVIS.
+
+1. Open <https://console.cloud.google.com/>, create a project (any name) and select it.
+2. Open **APIs & Services → Library**, search for **Gmail API** and click **Enable**.
+3. Open **Google Auth Platform → Audience** (or **OAuth consent screen**), choose **External**, and add your own Gmail address under **Test users**.
+4. Open **Google Auth Platform → Clients** (or **Credentials**), click **Create client**, choose **Desktop app**, then copy the **Client ID** and **Client secret**.
+5. In JARVIS open **Settings → Email**, paste both values and click **Connect Gmail**. Pick your account in the browser tab that opens. If Google says the app is not verified, click **Advanced → Go to (your app name) (unsafe)**. This is normal for a personal project.
+
+JARVIS then shows your Gmail address as connected. To connect again later or on another PC, repeat step 5 with the same Client ID and secret.
 
 ## Install
 

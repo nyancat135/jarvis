@@ -128,6 +128,22 @@ fn env_num(name: &str, fallback: f64) -> f64 {
         .unwrap_or(fallback)
 }
 
+/// Valid sample rate from a worker message, if present.
+fn sample_rate_of(msg: &Value) -> Option<u32> {
+    let rate = msg
+        .get("sampleRate")
+        .and_then(|value| {
+            value.as_f64().or_else(|| value.as_str().and_then(|text| text.trim().parse::<f64>().ok()))
+        })
+        .map(|value| value.round() as i64)
+        .unwrap_or(0);
+    if (8000..=96000).contains(&rate) {
+        Some(rate as u32)
+    } else {
+        None
+    }
+}
+
 fn rms_of(samples: &[f32]) -> f32 {
     if samples.is_empty() {
         return 0.0;
@@ -202,13 +218,15 @@ struct Inner {
     wake_awaiting: bool,
     wake_timer_gen: u64,
     wake_armed_cache: bool,
+    mic_device_id: String,
+    mic_devices: Vec<Value>,
     voice_state: String,
     voice_mode: Option<String>,
     last_announced: HashMap<String, Instant>,
 }
 
 impl Inner {
-    fn new(wake_armed: bool) -> Self {
+    fn new(wake_armed: bool, mic_device_id: String) -> Self {
         Inner {
             worker_id: 0,
             worker_tx: None,
@@ -229,6 +247,8 @@ impl Inner {
             wake_awaiting: false,
             wake_timer_gen: 0,
             wake_armed_cache: wake_armed,
+            mic_device_id,
+            mic_devices: Vec::new(),
             voice_state: "idle".to_string(),
             voice_mode: None,
             last_announced: HashMap::new(),
@@ -259,7 +279,9 @@ pub struct VoiceService {
 
 impl VoiceService {
     pub fn new(ctx: &Ctx) -> Arc<Self> {
-        let wake_armed = get_full_settings(&ctx.db).wake_enabled;
+        let startup_settings = get_full_settings(&ctx.db);
+        let wake_armed = startup_settings.wake_enabled;
+        let mic_device_id = startup_settings.mic_device_id;
         let min_threshold = env_num("JARVIS_VAD_THRESHOLD", 0.012) as f32;
         let silence_ms = env_num("JARVIS_VAD_SILENCE_MS", 1300.0);
         let pre_roll_frames = PRE_ROLL_MS.div_ceil(FRAME_MS) as usize;
@@ -280,7 +302,7 @@ impl VoiceService {
             max_ptt_samples,
             max_single_samples,
             max_wake_samples,
-            inner: Mutex::new(Inner::new(wake_armed)),
+            inner: Mutex::new(Inner::new(wake_armed, mic_device_id)),
             stt_gate: tokio::sync::Mutex::new(()),
             self_ref: OnceLock::new(),
         });
@@ -310,6 +332,8 @@ impl VoiceService {
             "wakeArmed": inner.wake_armed_cache,
             "playbackActive": inner.playback_active,
             "micError": inner.worker_mic_error,
+            "micDevices": inner.mic_devices,
+            "micDeviceId": inner.mic_device_id,
             "state": inner.voice_state,
             "mode": inner.voice_mode,
             "stt": stt,
@@ -482,7 +506,7 @@ impl VoiceService {
     }
 
     fn attach_worker(&self, tx: mpsc::UnboundedSender<Outbound>) -> u64 {
-        let (old_tx, id, wake_armed) = {
+        let (old_tx, id, wake_armed, mic_device_id) = {
             let mut inner = self.lock();
             let old_tx = inner.worker_tx.replace(tx.clone());
             let id = inner.worker_id.wrapping_add(1);
@@ -492,13 +516,14 @@ impl VoiceService {
             inner.capture_wanted = false;
             inner.sample_rate = SAMPLE_RATE;
             inner.seg = Seg::new();
-            (old_tx, id, inner.wake_armed_cache)
+            inner.mic_devices.clear();
+            (old_tx, id, inner.wake_armed_cache, inner.mic_device_id.clone())
         };
         if let Some(old) = old_tx {
             let _ = old.send(Outbound::Close(4000, "replaced".to_string()));
         }
         let _ = tx.send(Outbound::Text(
-            json!({ "type": "state", "wakeArmed": wake_armed }).to_string(),
+            json!({ "type": "state", "wakeArmed": wake_armed, "micDeviceId": mic_device_id }).to_string(),
         ));
         self.sync_capture();
         self.prime_stt();
@@ -517,6 +542,7 @@ impl VoiceService {
             inner.worker_connected = false;
             inner.worker_mic_error = None;
             inner.capture_wanted = false;
+            inner.mic_devices.clear();
             inner.ptt_timer_gen = inner.ptt_timer_gen.wrapping_add(1);
             inner.ptt_active = false;
             inner.ptt_chunks.clear();
@@ -536,28 +562,72 @@ impl VoiceService {
         let Ok(msg) = serde_json::from_str::<Value>(raw) else { return };
         match msg.get("type").and_then(|value| value.as_str()) {
             Some("hello") => {
-                let rate = msg
-                    .get("sampleRate")
-                    .and_then(|value| {
-                        value.as_f64().or_else(|| {
-                            value.as_str().and_then(|text| text.trim().parse::<f64>().ok())
-                        })
-                    })
-                    .map(|value| value.round() as i64)
-                    .unwrap_or(0);
-                let mut inner = self.lock();
-                inner.sample_rate = if (8000..=96000).contains(&rate) {
-                    rate as u32
-                } else {
-                    SAMPLE_RATE
-                };
+                if let Some(rate) = sample_rate_of(&msg) {
+                    self.lock().sample_rate = rate;
+                }
             }
             Some("capture-started") => {
                 {
                     let mut inner = self.lock();
                     inner.worker_mic_error = None;
+                    // The browser's AudioContext can run at 44.1/48 kHz. Use the
+                    // rate the worker reports so audio is resampled correctly.
+                    if let Some(rate) = sample_rate_of(&msg) {
+                        inner.sample_rate = rate;
+                    }
                 }
                 self.broadcast_status();
+            }
+            Some("devices") => {
+                let list: Vec<Value> = msg
+                    .get("devices")
+                    .and_then(|value| value.as_array())
+                    .map(|items| {
+                        items
+                            .iter()
+                            .filter_map(|item| {
+                                let id = item
+                                    .get("id")
+                                    .and_then(|value| value.as_str())
+                                    .unwrap_or("")
+                                    .trim()
+                                    .to_string();
+                                if id.is_empty() {
+                                    return None;
+                                }
+                                let label = item
+                                    .get("label")
+                                    .and_then(|value| value.as_str())
+                                    .unwrap_or("")
+                                    .trim()
+                                    .to_string();
+                                Some(json!({
+                                    "id": id,
+                                    "label": if label.is_empty() { id.clone() } else { label }
+                                }))
+                            })
+                            .take(24)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                self.lock().mic_devices = list;
+                self.broadcast_status();
+            }
+            Some("notice") => {
+                let code = msg
+                    .get("code")
+                    .and_then(|value| value.as_str())
+                    .filter(|text| !text.is_empty())
+                    .unwrap_or("voice_notice");
+                let message = msg
+                    .get("message")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                if !message.is_empty() {
+                    self.announce_error_once(code, &message, 4000);
+                }
             }
             Some("error") => {
                 let message = msg
@@ -1119,12 +1189,22 @@ impl VoiceService {
     /* ── Settings changes ─────────────────────────────────────────────────── */
 
     pub fn notify_settings_changed(&self) {
-        let armed = get_full_settings(&self.ctx.db).wake_enabled;
-        let (changed, connected) = {
+        let settings = get_full_settings(&self.ctx.db);
+        let armed = settings.wake_enabled;
+        let mic_id = settings.mic_device_id.clone();
+        let (changed, connected, mic_changed, tx, armed_now) = {
             let mut inner = self.lock();
             let changed = armed != inner.wake_armed_cache;
             inner.wake_armed_cache = armed;
-            (changed, inner.worker_connected)
+            let mic_changed = mic_id != inner.mic_device_id;
+            inner.mic_device_id = mic_id.clone();
+            (
+                changed,
+                inner.worker_connected,
+                mic_changed,
+                inner.worker_tx.clone(),
+                inner.wake_armed_cache,
+            )
         };
         if !armed {
             self.reset_wake_awaiting(false);
@@ -1134,6 +1214,13 @@ impl VoiceService {
             }
         } else if connected {
             self.prime_stt();
+        }
+        if mic_changed && connected {
+            if let Some(tx) = tx {
+                let _ = tx.send(Outbound::Text(
+                    json!({ "type": "state", "wakeArmed": armed_now, "micDeviceId": mic_id }).to_string(),
+                ));
+            }
         }
         if changed || connected {
             self.sync_capture();

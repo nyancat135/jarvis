@@ -361,19 +361,47 @@ pub(crate) fn launch_detached(command: &str, args: &[String], cwd: Option<&std::
     cmd.spawn().map(|_| ()).map_err(|error| error.to_string())
 }
 
+/// Open a URL, `scheme:` URI, `.lnk` shortcut, file, or folder with the OS
+/// default handler. The `open` crate uses ShellExecuteEx on Windows (so
+/// `steam://`, `ms-settings:` and Start Menu shortcuts work), `open` on macOS,
+/// and xdg-open on Linux.
 pub(crate) fn open_with_default(target: &str) -> Result<(), String> {
+    open::that_detached(target).map_err(|error| error.to_string())
+}
+
+/// Google results URL for a search query.
+pub fn google_search_url(query: &str) -> String {
+    let encoded = percent_encoding::utf8_percent_encode(query.trim(), percent_encoding::NON_ALPHANUMERIC).to_string();
+    format!("https://www.google.com/search?q={encoded}")
+}
+
+/// Bring the first visible window of a process to the front. Best effort and
+/// Windows only; it waits for the app to finish starting first.
+pub(crate) fn focus_process_window(process_name: &str, delay_ms: u64) {
     #[cfg(windows)]
     {
-        let args: Vec<String> = vec!["/d".into(), "/c".into(), "start".into(), String::new(), target.to_string()];
-        return launch_detached("cmd.exe", &args, None);
+        let stem = process_name.trim().trim_end_matches(".exe").trim_end_matches(".EXE").to_string();
+        let safe: String = stem
+            .chars()
+            .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, ' ' | '_' | '-' | '.'))
+            .collect();
+        let safe = safe.trim().to_string();
+        if safe.is_empty() {
+            return;
+        }
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+            let sig = "[DllImport(\"user32.dll\")] public static extern bool SetForegroundWindow(IntPtr hWnd); [DllImport(\"user32.dll\")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);";
+            let script = format!(
+                "$ErrorActionPreference='SilentlyContinue'; $p = Get-Process -Name '{safe}' | Where-Object {{ $_.MainWindowHandle -ne 0 }} | Select-Object -First 1; if ($p) {{ $sig = '{sig}'; $u = Add-Type -MemberDefinition $sig -Name JarvisFocus -Namespace Jarvis -PassThru; [void]$u::ShowWindowAsync($p.MainWindowHandle, 9); [void]$u::SetForegroundWindow($p.MainWindowHandle) }}"
+            );
+            let args: Vec<String> = vec!["-NoProfile".into(), "-NonInteractive".into(), "-Command".into(), script];
+            let _ = run_process("powershell.exe", &args, None, 8000, &[]).await;
+        });
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(not(windows))]
     {
-        return launch_detached("open", &[target.to_string()], None);
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        launch_detached("xdg-open", &[target.to_string()], None)
+        let _ = (process_name, delay_ms);
     }
 }
 

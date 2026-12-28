@@ -96,7 +96,7 @@ impl AppServices {
             "ok": true,
             "status": "online",
             "name": "J.A.R.V.I.S.",
-            "version": "1.0.0",
+            "version": env!("CARGO_PKG_VERSION"),
             "platform": platform,
             "hostname": hostname(),
             "timestamp": now_iso(),
@@ -123,6 +123,8 @@ impl AppServices {
                 "keySet": !llm.api_key.is_empty(),
             },
             "email": email_status(ctx),
+            "gmailOAuth": true,
+            "gmail": crate::gmail::status(ctx),
             "apps": {
                 "indexed": db.count_apps(),
                 "lastScan": scan["lastScan"],
@@ -163,6 +165,9 @@ impl AppServices {
             .route("/api/apps/open", post(apps_open))
             .route("/api/apps/close", post(apps_close))
             .route("/api/email/test", post(email_test))
+            .route("/api/gmail/status", get(gmail_status))
+            .route("/api/gmail/connect", post(gmail_connect))
+            .route("/api/gmail/disconnect", post(gmail_disconnect))
             .route("/api/tools", get(get_tools))
             .route("/api/tools/{name}", post(tool_call))
             .route("/api/screenshots/{*path}", get(screenshot_file))
@@ -727,6 +732,32 @@ async fn apps_close(State(state): State<Arc<AppServices>>, Json(body): Json<Valu
 }
 
 /* ── Email helpers ───────────────────────────────────────────────────────── */
+
+async fn gmail_status(State(state): State<Arc<AppServices>>) -> Response {
+    ok_json(crate::gmail::status(&state.ctx))
+}
+
+async fn gmail_connect(State(state): State<Arc<AppServices>>) -> Response {
+    let result = crate::gmail::connect(&state.ctx).await;
+    let ok = result.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
+    if !ok {
+        let message = result
+            .get("error")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Gmail sign-in failed, sir.")
+            .to_string();
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": message, "speech": message })),
+        )
+            .into_response();
+    }
+    ok_json(result)
+}
+
+async fn gmail_disconnect(State(state): State<Arc<AppServices>>) -> Response {
+    ok_json(crate::gmail::disconnect(&state.ctx).await)
+}
 
 async fn email_test(State(state): State<Arc<AppServices>>, Json(body): Json<Value>) -> Response {
     let overrides = match body.get("email") {

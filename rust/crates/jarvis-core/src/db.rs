@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use anyhow::{Context, Result};
@@ -11,6 +11,7 @@ use crate::util::now_iso;
 /// Thread-safe SQLite wrapper. Mirrors `backend/src/db.js` (same schema, same JSON shapes).
 pub struct Db {
     conn: Mutex<Connection>,
+    data_dir: PathBuf,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -322,7 +323,20 @@ impl Db {
             "#,
         )
         .context("cannot create database tables")?;
-        Ok(Db { conn: Mutex::new(conn) })
+        let data_dir = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
+        Ok(Db {
+            conn: Mutex::new(conn),
+            data_dir,
+        })
+    }
+
+    /// Folder that holds the database (the app data folder).
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Connection> {

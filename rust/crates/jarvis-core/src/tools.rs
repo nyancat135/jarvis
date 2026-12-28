@@ -166,7 +166,8 @@ pub fn tool_definitions() -> Value {
                     "properties": {
                         "limit": { "type": "integer", "description": "How many messages to fetch (1-10). Use 1 for \"latest email\"." },
                         "from": { "type": "string", "description": "Filter by sender name or email address." },
-                        "query": { "type": "string", "description": "Search text across sender, subject, and body." }
+                        "query": { "type": "string", "description": "Search text across sender, subject, and body." },
+                        "unread": { "type": "boolean", "description": "Set true to return only unread messages." }
                     }
                 }
             }
@@ -283,6 +284,18 @@ pub fn tool_definitions() -> Value {
         {
             "type": "function",
             "function": {
+                "name": "web_search",
+                "description": "Search Google in the user's browser and open the results in a tab. Use this for any request to search the web or Google for something.",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "query": { "type": "string", "description": "What to search for on Google." } },
+                    "required": ["query"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
                 "name": "search_files",
                 "description": "Search local folders (Home, Desktop, Documents, Downloads, or configured roots) for files or folders by name.",
                 "parameters": {
@@ -366,7 +379,16 @@ async fn handle_list_emails(ctx: &Ctx, args: &Value) -> Value {
     let limit = arg_int(args, "limit", 5, 1, 10) as usize;
     let from = arg_str(args, "from", 120);
     let query = arg_str(args, "query", 160);
-    let result = match email::list_messages(ctx, limit, &from, &query).await {
+    let unread = args
+        .get("unread")
+        .or_else(|| args.get("unreadOnly"))
+        .map(|value| match value {
+            Value::Bool(flag) => *flag,
+            Value::String(text) => text.eq_ignore_ascii_case("true"),
+            _ => false,
+        })
+        .unwrap_or(false);
+    let result = match email::list_messages_opts(ctx, limit, &from, &query, unread).await {
         Ok(value) => value,
         Err(error) => {
             return json!({
@@ -800,6 +822,39 @@ async fn handle_open_url(ctx: &Ctx, args: &Value) -> Value {
     })
 }
 
+async fn handle_web_search(ctx: &Ctx, args: &Value) -> Value {
+    let query = arg_first_str(args, &["query", "q", "text"], 300);
+    let query = query.split_whitespace().collect::<Vec<_>>().join(" ");
+    if query.is_empty() {
+        return json!({ "ok": false, "speech": "What should I search for on Google, sir?" });
+    }
+    let url = system::google_search_url(&query);
+    let opened = system::open_url(&url).await;
+    if opened.get("ok").and_then(|v| v.as_bool()).unwrap_or(false) {
+        log_activity_meta(
+            ctx,
+            "system",
+            "Google search",
+            &truncate_chars(&query, 160),
+            "ok",
+            json!({ "query": query, "url": url }),
+        );
+        return json!({
+            "ok": true,
+            "speech": format!("Searching Google for {query}, sir."),
+            "data": { "query": query, "url": url }
+        });
+    }
+    let error = value_text(opened.get("error"));
+    let detail = system::one_line(if error.is_empty() { "Could not open the browser" } else { &error }, 200);
+    log(ctx, "system", "Google search failed", &detail, "error", json!({ "query": query }));
+    json!({
+        "ok": false,
+        "speech": format!("I couldn't open the browser for that search, sir. {}", detail),
+        "data": { "error": detail, "query": query }
+    })
+}
+
 async fn handle_search_files(ctx: &Ctx, args: &Value, settings: &crate::settings::FullSettings) -> Value {
     let query = arg_str(args, "query", 120);
     let limit = arg_int(args, "limit", 12, 1, 30) as usize;
@@ -1057,6 +1112,7 @@ async fn run_handler(
         "read_clipboard" => handle_read_clipboard(ctx).await,
         "write_clipboard" => handle_write_clipboard(ctx, args).await,
         "open_url" => handle_open_url(ctx, args).await,
+        "web_search" => handle_web_search(ctx, args).await,
         "search_files" => handle_search_files(ctx, args, settings).await,
         "run_shell" => handle_run_shell(ctx, args, settings).await,
         "remember" => handle_remember(ctx, args),
@@ -1084,6 +1140,7 @@ pub fn tool_names() -> Vec<&'static str> {
         "read_clipboard",
         "write_clipboard",
         "open_url",
+        "web_search",
         "search_files",
         "run_shell",
         "remember",
@@ -1192,10 +1249,11 @@ mod tests {
     #[test]
     fn definitions_and_names_match_node_backend() {
         let names = tool_names();
-        assert_eq!(names.len(), 19);
+        assert_eq!(names.len(), 20);
         let defs = tool_definitions();
         let array = defs.as_array().expect("definitions array");
-        assert_eq!(array.len(), 19);
+        assert_eq!(array.len(), 20);
+        assert!(names.contains(&"web_search"));
         let defined: Vec<String> = array
             .iter()
             .map(|d| d["function"]["name"].as_str().unwrap_or("").to_string())

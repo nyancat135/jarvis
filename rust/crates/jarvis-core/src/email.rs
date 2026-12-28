@@ -47,7 +47,7 @@ fn re(cell: &'static OnceLock<Regex>, pattern: &str) -> &'static Regex {
 
 /* ── Text helpers ────────────────────────────────────────────────────────── */
 
-fn strip_html(html: &str) -> String {
+pub(crate) fn strip_html(html: &str) -> String {
     static SCRIPT: OnceLock<Regex> = OnceLock::new();
     static STYLE: OnceLock<Regex> = OnceLock::new();
     static BR: OnceLock<Regex> = OnceLock::new();
@@ -158,13 +158,21 @@ fn sender_name_parts(name: &str, address: &str) -> String {
 
 /* ── Status ──────────────────────────────────────────────────────────────── */
 
-/// Same keys as `emailStatus()` in the Node backend.
+/// Same keys as `emailStatus()` in the Node backend, plus Gmail sign-in state.
 pub fn email_status(ctx: &Ctx) -> Value {
     let email = get_email_config(&ctx.db);
+    let gmail = crate::gmail::status_db(&ctx.db);
+    let gmail_connected = gmail["connected"].as_bool().unwrap_or(false);
+    let imap_configured = is_email_configured(&email);
+    let gmail_address = gmail["address"].as_str().unwrap_or("").to_string();
     json!({
-        "configured": is_email_configured(&email),
-        "address": email.address,
+        "configured": gmail_connected || imap_configured,
+        "provider": if gmail_connected { "gmail" } else if imap_configured { "imap" } else { "none" },
+        "address": if gmail_connected { gmail_address.clone() } else { email.address.clone() },
         "imapHost": email.imap_host,
+        "gmailConnected": gmail_connected,
+        "gmailAddress": gmail_address,
+        "gmailNeedsReauth": gmail["needsReauth"].as_bool().unwrap_or(false),
     })
 }
 
@@ -295,13 +303,14 @@ async fn list_messages_with_session(
     limit: usize,
     from: &str,
     query: &str,
+    unread_only: bool,
 ) -> Result<Vec<Value>, String> {
     let mut session = login_imap(email).await?;
     let mailbox = with_timeout(25, session.select(MAILBOX), "select mailbox")
         .await?
         .map_err(|error| friendly_email_error(&error.to_string()))?;
     let exists = mailbox.exists;
-    let result = fetch_from_client(&mut session, exists, limit, from, query).await;
+    let result = fetch_from_client(&mut session, exists, limit, from, query, unread_only).await;
     let _ = timeout(Duration::from_secs(5), session.logout()).await;
     result
 }
@@ -313,7 +322,7 @@ fn imap_quote(term: &str) -> String {
 
 /* ── Message parsing ─────────────────────────────────────────────────────── */
 
-fn flatten_addr_header(header: Option<&str>) -> Vec<(String, String)> {
+pub(crate) fn flatten_addr_header(header: Option<&str>) -> Vec<(String, String)> {
     let Some(value) = header else { return Vec::new() };
     if value.trim().is_empty() {
         return Vec::new();
@@ -426,8 +435,13 @@ async fn fetch_from_client(
     limit: usize,
     from: &str,
     query: &str,
+    unread_only: bool,
 ) -> Result<Vec<Value>, String> {
-    let fetch_limit = std::cmp::min(30, std::cmp::max(std::cmp::max(limit * 3, limit + 4), 12));
+    let fetch_limit = if unread_only {
+        std::cmp::min(60, std::cmp::max(limit * 8, limit + 12))
+    } else {
+        std::cmp::min(30, std::cmp::max(std::cmp::max(limit * 3, limit + 4), 12))
+    };
     let mut uids: Option<Vec<u32>> = None;
 
     let search: Option<Vec<u32>> = if !from.is_empty() {
@@ -444,6 +458,15 @@ async fn fetch_from_client(
         let q = imap_quote(query);
         let raw = format!("(OR (FROM {q}) (OR (SUBJECT {q}) (BODY {q})))");
         match with_timeout(25, session.uid_search(raw), "search").await {
+            Ok(Ok(found)) => {
+                let mut list: Vec<u32> = found.into_iter().collect();
+                list.sort_unstable();
+                Some(list)
+            }
+            _ => None,
+        }
+    } else if unread_only {
+        match with_timeout(25, session.uid_search("UNSEEN"), "search").await {
             Ok(Ok(found)) => {
                 let mut list: Vec<u32> = found.into_iter().collect();
                 list.sort_unstable();
@@ -482,8 +505,8 @@ async fn fetch_from_client(
             }
         }
         if total > 0 {
-            let fallback_count = if !query.is_empty() || !from.is_empty() {
-                std::cmp::min(30, total)
+            let fallback_count = if !query.is_empty() || !from.is_empty() || unread_only {
+                std::cmp::min(60, total)
             } else {
                 fetch_limit as u32
             };
@@ -505,6 +528,9 @@ async fn fetch_from_client(
     let mut filtered: Vec<Value> = messages
         .into_iter()
         .filter(|message| {
+            if unread_only && message["seen"].as_bool().unwrap_or(false) {
+                return false;
+            }
             let from_name = message["from"]["name"].as_str().unwrap_or("").to_lowercase();
             let from_addr = message["from"]["address"].as_str().unwrap_or("").to_lowercase();
             let subject = message["subject"].as_str().unwrap_or("").to_lowercase();
@@ -540,6 +566,21 @@ async fn fetch_from_client(
 /// Read or search inbox messages. Never marks messages as read.
 /// Returns `{ ok, messages, speech, error?, notConfigured? }` and logs an activity.
 pub async fn list_messages(ctx: &Ctx, limit: usize, from: &str, query: &str) -> Result<Value, String> {
+    list_messages_opts(ctx, limit, from, query, false).await
+}
+
+/// Same as `list_messages`, with an optional unread-only filter. Gmail wins
+/// when it is signed in; otherwise IMAP is used.
+pub async fn list_messages_opts(
+    ctx: &Ctx,
+    limit: usize,
+    from: &str,
+    query: &str,
+    unread_only: bool,
+) -> Result<Value, String> {
+    if crate::gmail::is_connected(ctx) {
+        return crate::gmail::list_messages(ctx, limit, from, query, unread_only).await;
+    }
     let email = get_email_config(&ctx.db);
     let count = if limit == 0 { 5 } else { limit.clamp(1, 10) };
     if !is_email_configured(&email) {
@@ -554,13 +595,15 @@ pub async fn list_messages(ctx: &Ctx, limit: usize, from: &str, query: &str) -> 
     }
     let from_clean = from.trim();
     let query_clean = query.trim();
-    let result = list_messages_with_session(&email, count, from_clean, query_clean).await;
+    let result = list_messages_with_session(&email, count, from_clean, query_clean, unread_only).await;
     match result {
         Ok(messages) => {
             let description = if !from_clean.is_empty() {
                 format!("from {from_clean}")
             } else if !query_clean.is_empty() {
                 format!("matching \"{query_clean}\"")
+            } else if unread_only {
+                "unread".to_string()
             } else {
                 "most recent".to_string()
             };
@@ -580,7 +623,9 @@ pub async fn list_messages(ctx: &Ctx, limit: usize, from: &str, query: &str) -> 
                 json!({ "count": messages.len() }),
             );
             let speech = if messages.is_empty() {
-                if !from_clean.is_empty() {
+                if unread_only && from_clean.is_empty() && query_clean.is_empty() {
+                    "You have no unread emails, sir.".to_string()
+                } else if !from_clean.is_empty() {
                     format!("I couldn't find an email from {from_clean}, sir.")
                 } else if !query_clean.is_empty() {
                     format!("I couldn't find an email about {query_clean}, sir.")
@@ -593,6 +638,8 @@ pub async fn list_messages(ctx: &Ctx, limit: usize, from: &str, query: &str) -> 
                     sender_name(&messages[0]),
                     messages[0]["subject"].as_str().unwrap_or("(no subject)")
                 )
+            } else if unread_only && from_clean.is_empty() && query_clean.is_empty() {
+                format!("You have {} unread emails, sir.", messages.len())
             } else {
                 format!("I found {} emails, sir.", messages.len())
             };
@@ -922,6 +969,44 @@ pub async fn send_draft(ctx: &Ctx, draft_id: &str) -> Value {
     }
     let email = get_email_config(&ctx.db);
     let label = recipient_label(&draft);
+    if crate::gmail::is_connected(ctx) {
+        return match crate::gmail::send_draft(ctx, &draft).await {
+            Ok(message_id) => {
+                let _ = ctx.db.set_draft_status(&draft.id, "sent");
+                crate::activity::log_activity_meta(
+                    ctx,
+                    "email",
+                    "Email sent",
+                    &format!("To {} · {} · gmail", draft.to, draft.subject),
+                    "ok",
+                    json!({ "draftId": draft.id, "mode": "gmail", "messageId": message_id }),
+                );
+                json!({
+                    "ok": true,
+                    "mode": "gmail",
+                    "messageId": message_id,
+                    "draft": draft_json_with_status(&draft, "sent"),
+                    "speech": format!("Sent to {label}, sir."),
+                })
+            }
+            Err(error) => {
+                crate::activity::log_activity_meta(
+                    ctx,
+                    "email",
+                    "Email send failed",
+                    &format!("To {} · {error}", draft.to),
+                    "error",
+                    json!({ "draftId": draft.id, "mode": "gmail" }),
+                );
+                json!({
+                    "ok": false,
+                    "speech": format!("I couldn't send the email to {label}, sir. {error}"),
+                    "error": error,
+                    "draft": draft,
+                })
+            }
+        };
+    }
     if !is_email_configured(&email) {
         let mailto_url = build_mailto_url(&draft);
         let _ = ctx.db.set_draft_status(&draft.id, "mailto");

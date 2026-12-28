@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Core backend for J.A.R.V.I.S. (HTTP/WS server, tools, Fish TTS, local Whisper voice input)"
+description = "Core backend for J.A.R.V.I.S. (HTTP/WS server, tools, Gmail sign-in, Fish TTS, local Whisper voice input)"
 
 [features]
 default = ["stt"]
@@ -39,4 +39,10 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 webpki-roots = "1"
 tokio-util = { version = "0.7", features = ["compat"] }
 mailparse = "0.15"
+sha2 = "0.10"
+open = { version = "5", features = ["shellexecute-on-windows"] }
 whisper-rs = { version = "0.16", optional = true, default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }

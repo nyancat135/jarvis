@@ -14,11 +14,14 @@ the HUD works unchanged. It builds two native binaries for **Linux** and
 ## Features (same behaviour as the Electron edition)
 
 - **HUD** — embedded build of `frontend/` (React): command log, activity feed, settings, app index, memory, confirmations.
-- **Voice input, fully local** — Whisper (`ggml-tiny.en.bin`, about 78 MB) runs with `whisper-rs` on the CPU. The model downloads once into `<data dir>/models` and works offline after that. Push-to-talk, tap-to-talk (orb or mic button), wake word ("Jarvis" + variants, 10 s follow-up), VAD end-of-speech, barge-in, and pause-while-speaking all match the Node backend. Audio is captured by the hidden webview page (`/voice-capture.html`, 16 kHz mono PCM) and never leaves the PC.
+- **Voice input, fully local** — Whisper (`ggml-tiny.en.bin`, about 78 MB) runs with `whisper-rs` on the CPU. The model downloads once into `<data dir>/models` and works offline after that. Push-to-talk, tap-to-talk (orb or mic button), wake word ("Jarvis" + variants, 10 s follow-up), VAD end-of-speech, barge-in, and pause-while-speaking all match the Node backend. Audio is captured by the hidden webview page (`/voice-capture.html`, mono PCM) and never leaves the PC. Both webviews run with autoplay and background throttling disabled so the capture stream never starts suspended. A microphone picker in Settings stores `micDeviceId`; the capture page uses an AudioWorklet with a ScriptProcessor fallback, notices a blocked or lost microphone, and reports clear messages (`mic_denied`, `mic_not_found`, `mic_disconnected`, `mic_silent`).
 - **Desktop shell** — tray icon (Show HUD, push-to-talk info, Start on login, Quit), closing the window hides it to the tray, `--hidden` flag starts in the tray, start on login is on by default (Windows `HKCU\...\Run`, Linux `~/.config/autostart/jarvis.desktop`), and the HUD talks to the shell through the same `window.jarvisDesktop` bridge.
 - **Global hold-to-talk** — hold the configured hotkey (default `Ctrl + Shift + Space`) in any app. Uses the `rdev` global keyboard listener; changing the hotkey in Settings applies at once. On Linux/Wayland sessions where global key capture is blocked, the tray shows the hotkey as unavailable.
 - **Fish Audio streaming TTS** — same multi-part parallel synthesis, MP3 merging, session status, barge-in cancel, error codes, and browser-voice fallback as the Node edition.
-- **Assistant** — offline intent router plus OpenAI-compatible LLM providers with function calling; 19 local tools (apps, files, shell with confirmation, volume, brightness, lock, screenshot, clipboard, URL, memory, email); IMAP/SMTP email with drafts and confirmations; SQLite storage.
+- **Assistant** — offline intent router plus OpenAI-compatible LLM providers with function calling; 20 local tools (apps, files, shell with confirmation, volume, brightness, lock, screenshot, clipboard, URL, memory, email, `web_search`); Gmail over the Gmail API with drafts and confirmations, plus IMAP/SMTP fallback; SQLite storage.
+- **Gmail sign-in** — bring your own Google OAuth "Desktop app" client (Client ID and secret in Settings → Email, or `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`). Connect opens the normal Google page, receives the code on `http://127.0.0.1:<port>/oauth2callback` with PKCE S256, and asks for `gmail.readonly`, `gmail.send` and `openid email` with offline access. Tokens live in `<data dir>/secrets/gmail-oauth.bin`, sealed with Windows DPAPI (`CryptProtectData`) on Windows and mode 0600 on Unix, refresh automatically, and never appear in API replies, health, logs or settings. A revoked token flips the status to `needsReauth`. When Gmail is connected it takes priority over IMAP/SMTP; disconnect revokes the token at Google and deletes the file.
+- **Apps and games** — the app index scans Start Menu shortcuts, the Windows registry (`App Paths`, uninstall entries), common install folders (`Program Files`, `LocalAppData`), Steam library folders and Epic Games manifests, `.desktop` entries on Linux and `/Applications` on macOS. `open_app` resolves fuzzy names ("blenders" → Blender, "fortnites" → Fortnite), starts closed apps, and tries to bring the new window to the front on Windows.
+- **Google search** — the `web_search` tool and router intent open `https://www.google.com/search?q=...` with the default browser (`open` crate, detached) so a new tab appears in the running browser, then speak one short line.
 - **Same security model** — localhost bind, origin checks on HTTP and WebSockets (the `/voice` socket only accepts local or same-host origins), secrets stay in the backend and are redacted from the HUD, shell and email sending respect the confirmation toggles.
 
 ### Differences from the Electron edition
@@ -76,9 +79,9 @@ For voice input in browser mode (no desktop shell) you still need a microphone c
 
 Same variables as the Node edition: `FISH_API_KEY`, `FISH_VOICE_ID`, `FISH_MODEL`, `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `EMAIL_*`, `PORT`, `HOST`, `JARVIS_DATA_DIR`, `ALLOWED_ORIGINS`, `TTS_ENABLED`, `FISH_TIMEOUT_MS`, `JARVIS_VAD_THRESHOLD`, `JARVIS_VAD_SILENCE_MS`. A `.env` in the working folder (or up to three parent folders) is loaded automatically; existing environment variables win.
 
-Rust-only variable: `JARVIS_STT_MODEL` — a ggml model file name from
+Rust-only variables: `JARVIS_STT_MODEL` — a ggml model file name from
 `ggerganov/whisper.cpp` (default `ggml-tiny.en.bin`) or a full `https://` URL to a
-ggml model.
+ggml model. `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — fallback for the Gmail OAuth client when the fields in Settings are empty. For tests, `JARVIS_GOOGLE_AUTH_URL`, `JARVIS_GOOGLE_TOKEN_URL`, `JARVIS_GOOGLE_REVOKE_URL` and `JARVIS_GMAIL_API_BASE` point the OAuth and Gmail calls at a mock server.
 
 ## Tests
 
@@ -98,9 +101,13 @@ The voice tests include a small synthetic-audio state-machine suite and (ignored
 ```bash
 npm run build
 cp frontend/dist/index.html rust/hud/index.html
-cp frontend/dist/assets/* rust/hud/assets/
-# keep only the Latin font subsets (see rust/hud/README.md)
+rm -f rust/hud/assets/index-*.css rust/hud/assets/index-*.js   # old hashed assets
+# copy the new CSS/JS, remove non-Latin @font-face blocks from the CSS (keep the 9
+# Latin rules for Rajdhani, JetBrains Mono and Orbitron) and copy only the font
+# files those rules reference; see rust/hud/README.md
 ```
+
+`voice-capture.js` exists twice, in `backend/public/` and `rust/hud/`, and both copies must stay identical.
 
 ## CI and releases
 

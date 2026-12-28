@@ -38,6 +38,9 @@ export const api = {
   confirmAction: (id) => request(`/api/actions/${encodeURIComponent(id)}/confirm`, { method: 'POST' }),
   cancelAction: (id) => request(`/api/actions/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
   testEmail: (email) => request('/api/email/test', { method: 'POST', body: JSON.stringify({ email }) }),
+  gmailStatus: () => request('/api/gmail/status'),
+  gmailConnect: () => request('/api/gmail/connect', { method: 'POST', body: '{}' }),
+  gmailDisconnect: () => request('/api/gmail/disconnect', { method: 'POST', body: '{}' }),
   scanApps: () => request('/api/apps/scan', { method: 'POST' }),
   apps: () => request('/api/apps'),
 };

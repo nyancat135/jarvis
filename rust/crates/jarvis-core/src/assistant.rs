@@ -142,10 +142,17 @@ pub fn build_system_prompt(ctx: &Ctx, settings: &FullSettings) -> String {
         .iter()
         .map(|p| p.summary.clone())
         .collect();
-    let email_line = if !settings.email.address.is_empty() {
+    let email_line = if crate::gmail::is_connected(ctx) {
+        let address = crate::gmail::connected_address(ctx);
+        if address.is_empty() {
+            "Gmail is connected through Google sign-in; list_emails and draft_email use Gmail.".to_string()
+        } else {
+            format!("Gmail is connected as {address}; list_emails and draft_email use Gmail.")
+        }
+    } else if !settings.email.address.is_empty() {
         format!("Connected mailbox: {}.", settings.email.address)
     } else {
-        "No email account is connected; draft_email falls back to a mailto: link.".to_string()
+        "No email account is connected; draft_email falls back to a mailto: link. The user can connect Gmail with Google sign-in under Settings, Email.".to_string()
     };
 
     let mut lines: Vec<String> = vec![
@@ -157,6 +164,8 @@ pub fn build_system_prompt(ctx: &Ctx, settings: &FullSettings) -> String {
         "You control a local backend through tools. Chain tools in one turn whenever a request has several parts. Do not stop after one step if more steps are needed.".to_string(),
         "Always use tools for real actions instead of claiming you did something. Never claim an action succeeded before its tool result says it succeeded.".to_string(),
         "For email replies: call list_emails with from=\"<sender name>\" (limit 1) or use an email already fetched in this turn, then call draft_email with the original sender address as \"to\", subject \"Re: ...\", the requested body, and in_reply_to/references from the message.".to_string(),
+        "For unread mail: call list_emails with unread=true. For a summary of the inbox or unread mail: call list_emails (unread=true when asked for unread) and summarize the returned subjects and previews briefly.".to_string(),
+        "For web searches: call web_search with the user's search words. It opens a new browser tab with Google results; then give one short spoken line about what you searched for.".to_string(),
         "draft_email saves a draft and the HUD asks the user to confirm sending unless auto-send is enabled. Do not ask the user to confirm before calling draft_email; call it, then tell the user the draft is ready. If the tool reports pending_confirmation, do not say it was sent.".to_string(),
         "If a command needs confirmation, the HUD displays a confirmation prompt. Summarize that it is waiting, and never try to confirm it yourself.".to_string(),
         "If a tool fails, explain the problem briefly and suggest the most useful next step. Do not invent results.".to_string(),
@@ -633,6 +642,19 @@ pub fn email_speech(messages: &[Value], from: &str, query: &str, lead: &str) -> 
     truncate_speech(&format!("{} {}{}", intro, lines.join(" "), more), 560)
 }
 
+/// Spoken summary for a list of unread messages.
+fn unread_email_speech(messages: &[Value]) -> String {
+    if messages.is_empty() {
+        return "You have no unread emails, sir.".to_string();
+    }
+    let summary = email_speech(messages, "", "", "");
+    if messages.len() == 1 {
+        summary
+    } else {
+        summary.replacen("recent emails", "unread emails", 1)
+    }
+}
+
 fn find_body_delimiter(text: &str) -> Option<(usize, usize)> {
     let patterns = [
         r"(?i)^\s*(?:saying|that says|reading|telling (?:him|her|them)(?: that)?)\s+",
@@ -707,15 +729,29 @@ async fn email_messages_from(result: &Value) -> Vec<Value> {
 }
 
 async fn step_email(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -> Option<String> {
-    // 1. Summarize inbox.
-    if is_match(
-        r"(?i)^summarize\s+(?:my\s+|the\s+)?(?:inbox|emails|mail|recent emails)$",
-        text,
-    ) {
-        let result = execute_tool(ctx, "list_emails", &json!({ "limit": 5 }), tctx).await;
+    // 1. Summarize inbox (all mail or unread only).
+    if let Some(caps) = Regex::new(
+        r"(?i)^summarize\s+(?:my\s+|the\s+|all\s+)?(?:(unread|new|recent)\s+)?(?:inbox|emails|mail)$",
+    )
+    .ok()
+    .and_then(|re| re.captures(text))
+    {
+        let qualifier = caps.get(1).map(|m| m.as_str().to_lowercase()).unwrap_or_default();
+        let unread = qualifier == "unread";
+        let result = execute_tool(
+            ctx,
+            "list_emails",
+            &json!({ "limit": 5, "unread": unread }),
+            tctx,
+        )
+        .await;
         if result.get("ok").and_then(|v| v.as_bool()).unwrap_or(false) {
             let messages = email_messages_from(&result).await;
-            return non_empty(email_speech(&messages, "", "", ""));
+            return non_empty(if unread {
+                unread_email_speech(&messages)
+            } else {
+                email_speech(&messages, "", "", "")
+            });
         }
         return non_empty(result_speech(&result));
     }
@@ -983,11 +1019,35 @@ async fn step_email(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -> Option<Str
         qualifier = "new".to_string();
         matched = true;
     }
+    if !matched {
+        if let Some(caps) = Regex::new(
+            r"(?i)^(?:do\s+i\s+have|have\s+i\s+got|did\s+i\s+get)\s+(?:any\s+)?(unread|new|recent)\s+(?:emails?|mail|messages?)$",
+        )
+        .ok()
+        .and_then(|re| re.captures(text))
+        {
+            qualifier = caps.get(1).map(|m| m.as_str().to_lowercase()).unwrap_or_default();
+            matched = true;
+        } else if is_match(r"(?i)^(?:any\s+)?unread\s+(?:emails?|mail|messages?|inbox)$", text) {
+            qualifier = "unread".to_string();
+            matched = true;
+        }
+    }
     if matched {
-        let limit = if qualifier == "latest" || qualifier == "last" { 1 } else { 3 };
+        let unread = qualifier == "unread";
+        let limit = if qualifier == "latest" || qualifier == "last" {
+            1
+        } else if unread {
+            5
+        } else {
+            3
+        };
         let mut args = json!({ "limit": limit });
         let mut from = String::new();
         let mut query = String::new();
+        if unread {
+            args["unread"] = json!(true);
+        }
         if filter_kind == "from" && !filter_value.is_empty() {
             from = filter_value.clone();
             args["from"] = json!(filter_value);
@@ -1001,6 +1061,9 @@ async fn step_email(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -> Option<Str
             return non_empty(result_speech(&result));
         }
         let messages = email_messages_from(&result).await;
+        if unread && from.is_empty() && query.is_empty() {
+            return non_empty(unread_email_speech(&messages));
+        }
         return non_empty(email_speech(&messages, &from, &query, ""));
     }
     None
@@ -1273,6 +1336,67 @@ async fn step_shell(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -> Option<Str
     Some(one_line(&stdout, 340))
 }
 
+/// Pull the search words out of a spoken Google search request. Returns None
+/// for local searches (files, PC, email), which other steps handle.
+fn parse_web_search(text: &str) -> Option<String> {
+    let trim_query = |raw: &str| -> Option<String> {
+        let mut query = raw
+            .trim()
+            .trim_matches(|c: char| matches!(c, '?' | '!' | '.' | ',' | ';') || c.is_whitespace())
+            .to_string();
+        let lower = query.to_lowercase();
+        for tail in [" on google", " on the web", " on the internet", " in google", " online"] {
+            if lower.ends_with(tail) {
+                let cut = query.len() - tail.len();
+                query = query[..cut].trim().to_string();
+                break;
+            }
+        }
+        let query = strip_one_quotes(&query);
+        let query = query.trim().to_string();
+        if query.is_empty() || query.eq_ignore_ascii_case("for") {
+            None
+        } else {
+            Some(query)
+        }
+    };
+
+    let explicit = [
+        r"(?i)^(?:search|google)\s+(?:for\s+)?(.+?)\s+on\s+(?:google|the\s+web|the\s+internet|online)$",
+        r"(?i)^(?:do\s+a\s+)?google\s+search\s+(?:for\s+)?(.+)$",
+        r"(?i)^(?:search\s+(?:the\s+)?(?:web|internet|google)|google|search\s+google)\s+(?:for\s+)?(.+)$",
+        r"(?i)^(?:look\s+up|lookup)\s+(.+?)\s+on\s+(?:google|the\s+web|the\s+internet|online)$",
+    ];
+    for pattern in explicit {
+        if let Some(caps) = Regex::new(pattern).ok().and_then(|re| re.captures(text)) {
+            let raw = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+            return trim_query(raw);
+        }
+    }
+
+    // Bare "search ..." / "google ...". Keep local searches away from the web.
+    let caps = Regex::new(r"(?i)^(?:search|google)\s+(?:for\s+)?(.+)$")
+        .ok()
+        .and_then(|re| re.captures(text))?;
+    let raw = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+    let lower = raw.to_lowercase();
+    let local = Regex::new(
+        r"(?i)^(?:my\s+|the\s+|for\s+)?(?:pc|computer|files?|folders?|director(?:y|ies)|documents?|downloads?|desktop|emails?|mail|inbox|messages?|contacts?)\b",
+    )
+    .map(|re| re.is_match(&lower))
+    .unwrap_or(false);
+    if local {
+        return None;
+    }
+    trim_query(raw)
+}
+
+async fn step_web_search(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -> Option<String> {
+    let query = parse_web_search(text)?;
+    let result = execute_tool(ctx, "web_search", &json!({ "query": query }), tctx).await;
+    non_empty(result_speech(&result))
+}
+
 async fn step_files(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -> Option<String> {
     let caps = Regex::new(
         r"(?i)^(?:search(?:\s+(?:my\s+)?(?:pc|computer|files?))?\s+for|find(?:\s+(?:me\s+)?(?:a\s+|the\s+)?(?:file|folder|directory))?|locate|look\s+for)\s+(?:a\s+|the\s+)?(?:file|folder|directory)?\s*(?:named|called|for)?\s*(.+)$",
@@ -1427,7 +1551,7 @@ fn step_social(text: &str, is_single: bool) -> Option<String> {
         text,
     ) {
         return Some(
-            "I can open or close apps and games, read and draft email, take screenshots, adjust volume and brightness, lock the PC, use the clipboard, search files, run shell commands, and remember preferences. Just ask in plain English, sir."
+            "I can open or close apps and games, read Gmail and draft or send email, search Google in your browser, take screenshots, adjust volume and brightness, lock the PC, use the clipboard, search files, run shell commands, and remember preferences. Just ask in plain English, sir."
                 .to_string(),
         );
     }
@@ -1460,6 +1584,9 @@ async fn handle_offline_step(
         return Some(out);
     }
     if let Some(out) = step_email(&text, ctx, tctx).await {
+        return Some(out);
+    }
+    if let Some(out) = step_web_search(&text, ctx, tctx).await {
         return Some(out);
     }
     if let Some(out) = step_system(&text, ctx, tctx).await {
@@ -1935,6 +2062,30 @@ mod tests {
         assert!(multi.starts_with("You have 2 recent emails, sir."), "{multi}");
         assert!(multi.contains("Alice wrote about Lunch."), "{multi}");
         assert!(multi.contains("Bob wrote about Report."), "{multi}");
+    }
+
+    #[test]
+    fn web_search_requests_are_parsed_and_local_searches_are_left_alone() {
+        assert_eq!(parse_web_search("search the web for latest ai news").as_deref(), Some("latest ai news"));
+        assert_eq!(parse_web_search("google best pizza near me").as_deref(), Some("best pizza near me"));
+        assert_eq!(parse_web_search("search for cats on google").as_deref(), Some("cats"));
+        assert_eq!(parse_web_search("look up rust tutorials on the web").as_deref(), Some("rust tutorials"));
+        assert_eq!(parse_web_search("google search for \"weather tomorrow\"?").as_deref(), Some("weather tomorrow"));
+        assert_eq!(parse_web_search("search for rust async book online").as_deref(), Some("rust async book"));
+        assert_eq!(parse_web_search("search for").as_deref(), None);
+        assert_eq!(parse_web_search("search my files for budget"), None);
+        assert_eq!(parse_web_search("search my pc for report.pdf"), None);
+        assert_eq!(parse_web_search("search for emails from bob"), None);
+        assert_eq!(parse_web_search("search my emails for invoice"), None);
+        assert_eq!(parse_web_search("open google chrome"), None);
+        assert_eq!(parse_web_search("what time is it"), None);
+        assert_eq!(unread_email_speech(&[]), "You have no unread emails, sir.");
+        let two = json!([
+            {"from": {"name": "Alice", "address": "alice@example.com"}, "subject": "Lunch", "preview": "See you at noon."},
+            {"from": {"name": "Bob", "address": "bob@example.com"}, "subject": "Report", "preview": "The report is ready."}
+        ]);
+        let speech = unread_email_speech(two.as_array().unwrap());
+        assert!(speech.starts_with("You have 2 unread emails, sir."), "{speech}");
     }
 
     #[test]

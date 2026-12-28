@@ -73,7 +73,7 @@ const EMPTY_EMAIL = {
 // Set by the Electron preload script. Normal browsers do not have it.
 const DESKTOP_BRIDGE = typeof window !== 'undefined' ? window.jarvisDesktop || null : null;
 
-export default function SettingsPanel({ open, settings, health, onClose, onSaved, onTestVoice, pushToast, onRescan }) {
+export default function SettingsPanel({ open, settings, health, onClose, onSaved, onRefresh, onTestVoice, pushToast, onRescan }) {
   const [tab, setTab] = useState('voice');
   const [desktopInfo, setDesktopInfo] = useState(null);
   const [form, setForm] = useState(null);
@@ -83,6 +83,9 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
   const [error, setError] = useState('');
   const [testState, setTestState] = useState(null);
   const [rescanState, setRescanState] = useState(null);
+  const [gmailBusy, setGmailBusy] = useState('');
+  const [gmailError, setGmailError] = useState('');
+  const [gmailNote, setGmailNote] = useState('');
 
   useEffect(() => {
     if (!open || !settings) return;
@@ -103,6 +106,9 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
       email: { ...EMPTY_EMAIL, ...(settings.email || {}), password: '' },
       customApps: Array.isArray(settings.customApps) ? settings.customApps.map((a) => ({ ...a })) : [],
       searchRootsText: (settings.searchRoots || []).join(', '),
+      googleClientId: settings.googleClientId || '',
+      googleClientSecret: '',
+      micDeviceId: settings.micDeviceId || '',
     });
     setNewApp({ name: '', path: '' });
     setTab('voice');
@@ -110,6 +116,9 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
     setError('');
     setTestState(null);
     setRescanState(null);
+    setGmailError('');
+    setGmailNote('');
+    setGmailBusy('');
     // Only re-seed the form when the drawer opens; saving updates the settings prop
     // while the drawer stays open and must not reset the current tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -245,9 +254,12 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
       },
       customApps: form.customApps,
       searchRoots: form.searchRootsText.split(',').map((p) => p.trim()).filter(Boolean),
+      googleClientId: form.googleClientId.trim(),
+      micDeviceId: form.micDeviceId || '',
     };
     if (form.fishApiKey.trim()) payload.fishApiKey = form.fishApiKey.trim();
     if (form.llmApiKey.trim()) payload.llmApiKey = form.llmApiKey.trim();
+    if (form.googleClientSecret.trim()) payload.googleClientSecret = form.googleClientSecret.trim();
     if (form.email.password.trim()) payload.email.password = form.email.password.trim();
     return payload;
   };
@@ -259,7 +271,7 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
     try {
       const updated = await api.updateSettings(buildPayload());
       onSaved?.(updated);
-      setForm((prev) => ({ ...prev, fishApiKey: '', llmApiKey: '', email: { ...prev.email, password: '' } }));
+      setForm((prev) => ({ ...prev, fishApiKey: '', llmApiKey: '', googleClientSecret: '', email: { ...prev.email, password: '' } }));
       setSavedFlash(true);
       pushToast?.('Configuration saved locally.', 'ok');
     } catch (err) {
@@ -284,6 +296,56 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
     }
   };
 
+  const saveGoogleCredentials = async () => {
+    const clientId = form.googleClientId.trim();
+    const secret = form.googleClientSecret.trim();
+    if (!clientId) {
+      throw new Error('Paste your Google OAuth client ID first. The short setup steps are listed under the fields.');
+    }
+    const payload = { googleClientId: clientId };
+    if (secret) payload.googleClientSecret = secret;
+    const updated = await api.updateSettings(payload);
+    onSaved?.(updated);
+    setForm((prev) => ({ ...prev, googleClientSecret: '' }));
+  };
+
+  const handleConnectGmail = async () => {
+    setGmailError('');
+    setGmailNote('');
+    setGmailBusy('connect');
+    try {
+      await saveGoogleCredentials();
+      const result = await api.gmailConnect();
+      setGmailNote(result?.speech || 'Gmail is connected.');
+      pushToast?.(result?.speech || 'Gmail is connected.', 'ok');
+      await onRefresh?.();
+    } catch (err) {
+      const message = err.message || 'Gmail sign-in failed.';
+      setGmailError(message);
+      pushToast?.(message, 'error');
+    } finally {
+      setGmailBusy('');
+    }
+  };
+
+  const handleDisconnectGmail = async () => {
+    setGmailError('');
+    setGmailNote('');
+    setGmailBusy('disconnect');
+    try {
+      const result = await api.gmailDisconnect();
+      setGmailNote(result?.speech || 'Gmail is disconnected.');
+      pushToast?.(result?.speech || 'Gmail is disconnected.', 'info');
+      await onRefresh?.();
+    } catch (err) {
+      const message = err.message || 'Could not disconnect Gmail.';
+      setGmailError(message);
+      pushToast?.(message, 'error');
+    } finally {
+      setGmailBusy('');
+    }
+  };
+
   const handleRescan = async () => {
     setRescanState({ loading: true });
     try {
@@ -305,6 +367,20 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
     if (preset === 'outlook') return host.includes('outlook') || host.includes('office365');
     return false;
   };
+  const gmailOAuth = health?.gmailOAuth === true;
+  const gmail = health?.gmail || settings?.gmail || {};
+  const micDevices = Array.isArray(health?.voice?.micDevices) ? health.voice.micDevices : [];
+  const micOptions = [];
+  const seenMic = new Set(['default']);
+  for (const device of micDevices) {
+    const id = String(device?.id || '').trim();
+    if (!id || seenMic.has(id)) continue;
+    seenMic.add(id);
+    micOptions.push({ id, label: String(device?.label || id) });
+  }
+  if (form.micDeviceId && !seenMic.has(form.micDeviceId)) {
+    micOptions.push({ id: form.micDeviceId, label: 'Saved microphone (not detected right now)' });
+  }
 
   return (
     <div className="settings-layer" role="presentation">
@@ -443,6 +519,50 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
                     {desktopInfo?.pttMode === 'toggle'
                       ? ' This system cannot detect key release, so the hotkey starts listening on the first press and sends on the second press.'
                       : ''}
+                  </p>
+                </div>
+              )}
+
+              {health?.voice && (
+                <div className="settings-group">
+                  <h3>Microphone</h3>
+                  {health.voice.micError && (
+                    <div className="settings-banner is-warn">
+                      <AlertTriangle size={15} />
+                      <div>
+                        <strong>Microphone problem</strong>
+                        <span>{health.voice.micError}</span>
+                      </div>
+                    </div>
+                  )}
+                  {!health.voice.workerConnected && (
+                    <div className="settings-banner is-warn">
+                      <Mic size={15} />
+                      <div>
+                        <strong>The microphone capture window is not connected</strong>
+                        <span>Start the J.A.R.V.I.S. desktop app (not only the browser page) so the microphone can work. If a browser page is open, reload it once.</span>
+                      </div>
+                    </div>
+                  )}
+                  <Field
+                    label="Input device"
+                    hint="Used for push-to-talk, tap-to-talk, and the wake word. Pick a device and save to apply it."
+                  >
+                    <select
+                      className="input select"
+                      value={form.micDeviceId || 'default'}
+                      onChange={(event) => setField('micDeviceId', event.target.value === 'default' ? '' : event.target.value)}
+                    >
+                      <option value="default">System default microphone</option>
+                      {micOptions.map((device) => (
+                        <option key={device.id} value={device.id}>{device.label}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <p className="settings-note">
+                    {micOptions.length > 0
+                      ? 'Device names appear after Windows allows microphone access. If the selected device is unplugged, Jarvis falls back to the system default microphone.'
+                      : 'No extra microphones are listed yet. Allow microphone access when Windows asks, then reopen this panel.'}
                   </p>
                 </div>
               )}
@@ -591,26 +711,121 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
 
           {tab === 'email' && (
             <div className="settings-section">
-              <div className={`settings-banner ${form.email.address ? 'is-ok' : 'is-warn'}`}>
-                <Mail size={15} />
-                <div>
-                  <strong>{form.email.address ? `Mailbox: ${form.email.address}` : 'No mailbox connected'}</strong>
-                  <span>
-                    IMAP is used to read and search; SMTP sends replies. Without a mailbox, drafts open in your
-                    default mail app with a mailto: link.
-                  </span>
+              {gmailOAuth ? (
+                <>
+                  <div className={`settings-banner ${gmail.connected ? 'is-ok' : 'is-warn'}`}>
+                    <Mail size={15} />
+                    <div>
+                      <strong>
+                        {gmail.connected
+                          ? `Gmail connected: ${gmail.address || 'Google account'}`
+                          : gmail.needsReauth
+                            ? 'Gmail needs sign-in again'
+                            : 'Gmail is not connected yet'}
+                      </strong>
+                      <span>
+                        {gmail.connected
+                          ? 'Jarvis can read your inbox, list unread mail, summarize threads, and draft or send emails after you confirm. The sign-in token stays on this PC, is encrypted with Windows protection, and refreshes by itself.'
+                          : 'Connect your own Gmail with the normal Google sign-in page. You never type your Google password into Jarvis.'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {gmail.connected && (
+                    <div className="settings-group">
+                      <h3>Google account</h3>
+                      <div className="inline-actions">
+                        <button type="button" className="btn ghost small" onClick={handleDisconnectGmail} disabled={gmailBusy !== ''}>
+                          {gmailBusy === 'disconnect' ? <Loader2 size={13} className="spin" /> : <Trash2 size={13} />} Disconnect Gmail
+                        </button>
+                        <span className="inline-note">Removes the saved sign-in from this PC. Your Gmail account itself is not changed.</span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="settings-group">
+                    <h3>{gmail.connected ? 'Google OAuth client' : 'Connect Gmail'}</h3>
+                    <div className="field-grid">
+                      <Field label="Google OAuth client ID" hint="From Google Cloud: Google Auth Platform, Clients, your Desktop app client.">
+                        <input
+                          className="input mono"
+                          type="text"
+                          spellCheck="false"
+                          value={form.googleClientId}
+                          onChange={(event) => setField('googleClientId', event.target.value)}
+                          placeholder="1234567890-xxxx.apps.googleusercontent.com"
+                        />
+                      </Field>
+                      <Field label="Google OAuth client secret" hint={settings.googleClientSecretSet ? 'A secret is saved on this PC. Leave blank to keep it.' : 'Shown once when you create the Desktop app client.'}>
+                        <input
+                          className="input"
+                          type="password"
+                          autoComplete="new-password"
+                          spellCheck="false"
+                          value={form.googleClientSecret}
+                          onChange={(event) => setField('googleClientSecret', event.target.value)}
+                          placeholder={settings.googleClientSecretSet ? '••••••••••••••••  (configured)' : 'Paste the client secret (starts with GOCSPX-)'}
+                        />
+                      </Field>
+                    </div>
+                    <div className="inline-actions">
+                      <button type="button" className="btn primary small" onClick={handleConnectGmail} disabled={gmailBusy !== ''}>
+                        {gmailBusy === 'connect' ? <Loader2 size={13} className="spin" /> : <Mail size={13} />}
+                        {gmailBusy === 'connect' ? 'Waiting for Google sign-in in your browser…' : gmail.connected ? 'Reconnect Gmail' : 'Connect Gmail'}
+                      </button>
+                      <span className="inline-note">Saves these two fields, opens Google sign-in in your browser, then returns here.</span>
+                    </div>
+                    {gmailError && (
+                      <div className="test-result is-error">
+                        <AlertTriangle size={14} />
+                        <div><strong>{gmailError}</strong></div>
+                      </div>
+                    )}
+                    {gmailNote && !gmailError && (
+                      <div className="test-result is-ok">
+                        <CheckCircle2 size={14} /> {gmailNote}
+                      </div>
+                    )}
+                    <p className="settings-note"><strong>One-time setup in Google Cloud (about 5 minutes):</strong></p>
+                    <ol className="settings-steps">
+                      <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">Google Cloud Console</a> and create a project (any name).</li>
+                      <li>Open <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noreferrer">Gmail API</a> and click <strong>Enable</strong>.</li>
+                      <li>Open <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform, Audience</a>. If asked, set User type to <strong>External</strong>, then add your own Gmail address under <strong>Test users</strong>.</li>
+                      <li>Open <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">Google Auth Platform, Clients</a>, click <strong>Create client</strong>, choose <strong>Desktop app</strong>, then copy the <strong>Client ID</strong> and <strong>Client secret</strong> into the two fields above.</li>
+                      <li>Click <strong>Connect Gmail</strong> and finish the normal Google sign-in in your browser. If Google says the app is not verified, click <strong>Advanced</strong>, then <strong>Go to (your app)</strong>. That is safe here because you created the app yourself.</li>
+                    </ol>
+                    <p className="settings-note">
+                      Jarvis asks Google only for reading mail and sending mail. It cannot delete mail or use other Google services. Remove access at any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <div className={`settings-banner ${form.email.address ? 'is-ok' : 'is-warn'}`}>
+                  <Mail size={15} />
+                  <div>
+                    <strong>{form.email.address ? `Mailbox: ${form.email.address}` : 'No mailbox connected'}</strong>
+                    <span>
+                      IMAP is used to read and search; SMTP sends replies. Without a mailbox, drafts open in your
+                      default mail app with a mailto: link.
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="settings-group">
                 <div className="group-head">
-                  <h3>Connected account</h3>
+                  <h3>{gmailOAuth ? 'Other mail accounts (IMAP & SMTP)' : 'Connected account'}</h3>
                   <div className="preset-row">
                     <button type="button" className={`preset-btn ${presetActive('gmail') ? 'is-active' : ''}`} onClick={() => applyEmailPreset('gmail')}>Gmail</button>
                     <button type="button" className={`preset-btn ${presetActive('outlook') ? 'is-active' : ''}`} onClick={() => applyEmailPreset('outlook')}>Outlook</button>
                     <button type="button" className={`preset-btn ${!presetActive('gmail') && !presetActive('outlook') ? 'is-active' : ''}`} onClick={() => applyEmailPreset('custom')}>Custom</button>
                   </div>
                 </div>
+                {gmailOAuth && (
+                  <p className="settings-note">
+                    Only needed for non-Gmail mailboxes or work accounts. When Gmail is connected above, Gmail is used instead of these settings.
+                  </p>
+                )}
                 <div className="field-grid">
                   <Field label="Display name">
                     <input className="input" type="text" value={form.email.name} onChange={(e) => setEmail('name', e.target.value)} placeholder="Your name" />
@@ -681,9 +896,8 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
                 </div>
               )}
               <p className="settings-note">
-                Gmail and Outlook require IMAP access and an app password when two-factor authentication is on.
-                This build uses direct IMAP/SMTP; OAuth-only work or school tenants may need an app password or a
-                different account.
+                IMAP/SMTP needs a password or app password from your mail provider, and some providers turn it off when
+                two-factor authentication is on. For Gmail, the Google sign-in above is simpler and needs no app password.
               </p>
             </div>
           )}

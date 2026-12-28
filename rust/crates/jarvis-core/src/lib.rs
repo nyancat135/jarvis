@@ -13,6 +13,7 @@ pub mod db;
 pub mod email;
 pub mod events;
 pub mod files;
+pub mod gmail;
 pub mod llm;
 pub mod server;
 pub mod settings;

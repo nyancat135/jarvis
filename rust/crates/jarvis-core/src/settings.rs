@@ -42,6 +42,9 @@ pub struct FullSettings {
     pub email: EmailConfig,
     pub custom_apps: Vec<Value>,
     pub search_roots: Vec<String>,
+    pub google_client_id: String,
+    pub google_client_secret: String,
+    pub mic_device_id: String,
 }
 
 #[derive(Clone, Debug)]
@@ -103,6 +106,9 @@ fn defaults() -> FullSettings {
         email,
         custom_apps: Vec::new(),
         search_roots: Vec::new(),
+        google_client_id: env_str("GOOGLE_CLIENT_ID", "", 400),
+        google_client_secret: env_str("GOOGLE_CLIENT_SECRET", "", 400),
+        mic_device_id: String::new(),
     }
 }
 
@@ -216,6 +222,23 @@ pub fn get_full_settings(db: &Db) -> FullSettings {
         email,
         custom_apps,
         search_roots,
+        google_client_id: {
+            let from_store = stored_key("googleClientId");
+            if !from_store.is_empty() {
+                from_store
+            } else {
+                base.google_client_id.clone()
+            }
+        },
+        google_client_secret: {
+            let from_store = stored_key("googleClientSecret");
+            if !from_store.is_empty() {
+                from_store
+            } else {
+                base.google_client_secret.clone()
+            }
+        },
+        mic_device_id: str_or(s.get("micDeviceId"), "", 200),
     }
 }
 
@@ -265,6 +288,9 @@ pub fn get_redacted_settings(db: &Db) -> Value {
 
     let fish_source = key_source(st.get("fishApiKey"), "FISH_API_KEY");
     let llm_source = key_source(st.get("llmApiKey"), "LLM_API_KEY");
+    let google_secret_source = key_source(st.get("googleClientSecret"), "GOOGLE_CLIENT_SECRET");
+    let gmail = crate::gmail::status_db(db);
+    let gmail_connected = gmail["connected"].as_bool().unwrap_or(false);
 
     json!({
         "ttsEnabled": s.tts_enabled,
@@ -296,9 +322,14 @@ pub fn get_redacted_settings(db: &Db) -> Value {
             "passwordSet": !s.email.password.is_empty(),
             "passwordSource": email_password_source,
         },
-        "emailConfigured": is_email_configured(&s.email),
+        "emailConfigured": is_email_configured(&s.email) || gmail_connected,
         "customApps": s.custom_apps,
         "searchRoots": s.search_roots,
+        "googleClientId": s.google_client_id,
+        "googleClientSecretSet": !s.google_client_secret.is_empty(),
+        "googleClientSecretSource": google_secret_source,
+        "micDeviceId": s.mic_device_id,
+        "gmail": gmail,
     })
 }
 
@@ -396,6 +427,21 @@ pub fn update_settings(db: &Db, events: &Events, partial: &Value) -> Value {
     }
     if partial.get("clearLlmApiKey").and_then(|v| v.as_bool()) == Some(true) {
         next.remove("llmApiKey");
+    }
+
+    if partial.get("googleClientId").is_some_and(|v| v.is_string()) {
+        next.insert("googleClientId".into(), json!(str_or(partial.get("googleClientId"), "", 400)));
+    }
+    if let Some(text) = partial.get("googleClientSecret").and_then(|v| v.as_str()) {
+        if !text.trim().is_empty() {
+            next.insert("googleClientSecret".into(), json!(truncate_chars(text.trim(), 400)));
+        }
+    }
+    if partial.get("clearGoogleClientSecret").and_then(|v| v.as_bool()) == Some(true) {
+        next.remove("googleClientSecret");
+    }
+    if partial.get("micDeviceId").is_some_and(|v| v.is_string()) {
+        next.insert("micDeviceId".into(), json!(str_or(partial.get("micDeviceId"), "", 200)));
     }
 
     if let Some(value) = partial.get("confirmDestructive").and_then(|v| v.as_bool()) {
@@ -558,6 +604,25 @@ mod tests {
         assert_eq!(updated["email"]["passwordSet"], true);
         assert_eq!(updated["customApps"][0]["kind"], "game");
         assert_eq!(updated["searchRoots"], json!(["/tmp"]));
+        assert_eq!(updated["gmail"]["connected"], false);
+
+        // Google OAuth client fields and the mic picker roundtrip, secret redacted.
+        let google = update_settings(
+            &db,
+            &events,
+            &json!({
+                "googleClientId": "123.apps.googleusercontent.com",
+                "googleClientSecret": "GOCSPX-secret",
+                "micDeviceId": "mic-123"
+            }),
+        );
+        assert_eq!(google["googleClientId"], "123.apps.googleusercontent.com");
+        assert_eq!(google["googleClientSecretSet"], true);
+        assert_eq!(google["micDeviceId"], "mic-123");
+        assert!(google.get("googleClientSecret").is_none());
+        assert!(!google.to_string().contains("GOCSPX-secret"), "secret leaked into redacted settings");
+        let cleared = update_settings(&db, &events, &json!({"clearGoogleClientSecret": true}));
+        assert_eq!(cleared["googleClientSecretSet"], false);
 
         // Clearing a secret via clearFlag.
         let cleared = update_settings(&db, &events, &json!({"clearFishApiKey": true}));
