@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/nyancat135/jarvis/releases/latest"><img src="https://img.shields.io/github/v/release/nyancat135/jarvis?style=for-the-badge&labelColor=161616&color=1FA9CB" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/runs%20on-Linux%20%7C%20Windows%20%7C%20macOS-1FA9CB?style=for-the-badge&labelColor=161616" alt="Runs on Linux, Windows and macOS">
+  <img src="https://img.shields.io/github/license/nyancat135/jarvis?style=for-the-badge&labelColor=161616&color=1FA9CB" alt="MIT License">
 </p>
 
 <p align="center">
@@ -111,4 +112,4 @@ Build options, environment variables and the differences between the editions ar
 
 ## License
 
-There is no license file yet, so all rights belong to the author.
+MIT. See [LICENSE](LICENSE).
