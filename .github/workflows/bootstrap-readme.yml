@@ -1,0 +1,29 @@
+name: Bootstrap README
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch README pack
+        run: |
+          curl -fsSL -o /tmp/readme-pack.tar.gz "https://envs.sh/h23p2L1L.gz"
+          echo "5dedb20d59dfbd348d4669693e7fc20c99b824424c552bcbc7288719072fcf48  /tmp/readme-pack.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/readme-pack.tar.gz -C .
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git commit -m "Rewrite README with hero image and screenshots"
+          git push origin HEAD:main
