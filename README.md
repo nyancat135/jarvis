@@ -41,6 +41,17 @@ The Android edition is a native Kotlin app with the same HUD, the arc-reactor or
 - **Same two brains.** The offline router works with no key, and an OpenAI-compatible model adds open-ended conversation and multi-step tool calls.
 - **Same voice.** Fish Audio speaks replies when a key is saved in Settings; without a key the phone's own text-to-speech engine takes over.
 
+## In your browser, with nothing to install
+
+The web edition runs at <https://jarvis-web-henizn.freebuff.site>. It has the same arc-reactor HUD, command log and spoken replies, and it opens as an app in its own window. Open it in Chrome or Edge on a Windows PC, or Chrome on Android, then use the browser menu to install it. Nothing is downloaded or installed on the PC.
+
+- **Chat and voice.** Type a command, or tap the mic and talk. Spoken replies use the browser voice. Voice input works best in Chrome and Edge, needs an https address, and asks for microphone permission the first time.
+- **Google search.** Ask "search for ..." or "open youtube" and the results open in a new tab, with a link card in the app.
+- **Built-in brain.** Chat, Google search, the time and simple questions work with no key. For open-ended answers, add `OPENAI_API_KEY` in Freebuff under **Sites, then Secrets**. The key stays on the server and never reaches the page.
+- **Desktop app only.** Opening apps like Steam, reading PC files, PC controls and Gmail need the desktop app. The web copy says so in one line when you ask.
+
+Run the web copy locally with `node web/dev-server.mjs` and open <http://localhost:3000>.
+
 ## It listens on this PC
 
 In the desktop app, speech recognition runs locally with Whisper. Microphone audio stays on your machine; only the text of your command reaches the assistant. Click the orb to talk, hold the push-to-talk key, or turn on the wake word. Pick your microphone in **Settings → Voice & Wake** if the default device does not hear you. If the microphone is blocked or silent, JARVIS says so on screen with the step to fix it. The speech model downloads once and works offline after that.

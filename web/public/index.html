@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#03070d" />
+    <meta name="description" content="J.A.R.V.I.S. in your browser: chat, spoken replies, and Google search. Add it as an app." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="JARVIS" />
+    <title>J.A.R.V.I.S. — Web Intelligence</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app">
+      <div class="ambient" aria-hidden="true">
+        <div class="ambient-glow glow-cyan"></div>
+        <div class="ambient-glow glow-amber"></div>
+        <div class="ambient-grid"></div>
+        <div class="ambient-scan"></div>
+        <div class="frame-corner tl"></div>
+        <div class="frame-corner tr"></div>
+        <div class="frame-corner bl"></div>
+        <div class="frame-corner br"></div>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <svg class="reactor-mark" width="40" height="40" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="reactorCore" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="38%" stop-color="#8ff4ff" />
+                <stop offset="100%" stop-color="#22c7e8" stop-opacity="0.15" />
+              </radialGradient>
+            </defs>
+            <path d="M32 3 56 17v30L32 61 8 47V17L32 3Z" stroke="rgba(105,232,255,0.5)" stroke-width="1.2" fill="rgba(6,20,32,0.65)" />
+            <path d="M32 9 51 20v24L32 55 13 44V20L32 9Z" stroke="rgba(105,232,255,0.28)" stroke-width="1" stroke-dasharray="3 4" />
+            <circle cx="32" cy="32" r="13" stroke="rgba(105,232,255,0.5)" stroke-width="1.3" />
+            <circle cx="32" cy="32" r="9.5" stroke="rgba(255,180,84,0.8)" stroke-width="1.6" stroke-dasharray="22 12" stroke-linecap="round" />
+            <circle cx="32" cy="32" r="5.5" fill="url(#reactorCore)" />
+            <circle cx="32" cy="32" r="2" fill="#ffffff" />
+            <path d="M32 18v4M32 42v4M18 32h4M42 32h4" stroke="rgba(140,240,255,0.65)" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+          <div class="brand-copy">
+            <h1>J.A.R.V.I.S.</h1>
+            <p>Web intelligence <span>//</span> Mark VII</p>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div id="linkChip" class="link-chip is-online" title="Connected to the web core">
+            <span data-icon="wifi" data-size="12"></span>
+            <span class="chip-long">Web core online</span>
+            <span class="chip-short">Online</span>
+          </div>
+
+          <div id="ttsChip" class="tts-chip tone-cyan" title="Spoken replies use your browser voice.">
+            <span data-icon="volume2" data-size="12"></span>
+            <span>Browser voice</span>
+          </div>
+
+          <button id="voiceBtn" type="button" class="wake-btn is-armed" aria-pressed="true" title="Turn spoken replies on or off.">
+            <span data-icon="volume2" data-size="13"></span>
+            <span class="wake-label">Voice</span>
+            <span id="voiceState" class="wake-state">ON</span>
+          </button>
+
+          <div class="topbar-divider"></div>
+
+          <button id="logToggle" type="button" class="panel-toggle is-active" title="Toggle command log" aria-pressed="true">
+            <span data-icon="panel-left" data-size="15"></span>
+            <span>Log</span>
+          </button>
+          <button id="statusToggle" type="button" class="panel-toggle is-active" title="Toggle web status" aria-pressed="true">
+            <span data-icon="panel-right" data-size="15"></span>
+            <span>Status</span>
+          </button>
+          <button id="infoBtn" type="button" class="panel-toggle settings-btn" title="Setup, install and help" aria-label="Open setup and install help">
+            <span data-icon="info" data-size="15"></span>
+            <span>Setup</span>
+          </button>
+
+          <div class="topbar-clock" title="Local time">
+            <span id="clockTime" class="clock-time">--:--</span>
+            <span id="clockDate" class="clock-date">---</span>
+          </div>
+        </div>
+      </header>
+
+      <main id="workspace" class="workspace">
+        <aside id="logPanel" class="hud-panel panel-left">
+          <div class="panel-head">
+            <div class="panel-title">
+              <span data-icon="terminal" data-size="14"></span>
+              Command log
+              <span id="logCount" class="panel-count">0</span>
+            </div>
+            <button id="clearLog" type="button" class="icon-ghost" title="Clear the command log" aria-label="Clear the command log">
+              <span data-icon="trash" data-size="14"></span>
+            </button>
+          </div>
+          <div class="panel-rule"></div>
+          <div id="logList" class="log-list" role="log" aria-live="polite"></div>
+          <div class="panel-foot-note"><span class="pulse-dot"></span> Chat stays in this browser</div>
+        </aside>
+
+        <section class="center-stage" aria-label="Jarvis interface">
+          <div class="stage-topline">
+            <span id="greetingLine">WELCOME</span>
+            <span class="stage-topline-right"><span class="link-dot is-on"></span> <span id="channelLabel">Secure web channel</span></span>
+          </div>
+
+          <div class="orb-area">
+            <div id="orbBackdrop" class="orb-backdrop is-idle" aria-hidden="true"></div>
+            <button id="orbShell" type="button" class="orb-shell is-idle" aria-label="Talk to Jarvis" title="Tap to talk.">
+              <canvas id="orbCanvas" class="orb-canvas" aria-hidden="true"></canvas>
+            </button>
+          </div>
+
+          <div id="statePill" class="state-pill is-idle" role="status" aria-live="polite">
+            <span class="state-dot"></span>
+            <span id="stateLabel" class="state-label">Standby</span>
+            <span class="state-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+
+          <div id="stageCaption" class="stage-caption" aria-live="polite">Awaiting your command, sir.</div>
+
+          <div class="stage-bottom">
+            <div id="actionBar" class="action-bar" hidden></div>
+            <div id="quickRow" class="quick-row" aria-label="Quick commands"></div>
+
+            <form id="composer" class="composer" autocomplete="off">
+              <button id="micBtn" type="button" class="mic-btn" aria-label="Talk to Jarvis" title="Tap to talk.">
+                <span data-icon="mic" data-size="17"></span>
+              </button>
+              <div class="composer-field">
+                <span class="composer-prompt" aria-hidden="true">&gt;_</span>
+                <input
+                  id="commandInput"
+                  class="composer-input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="2000"
+                  placeholder="Type a command, sir..."
+                  aria-label="Command input"
+                />
+              </div>
+              <button id="sendBtn" type="submit" class="send-btn" aria-label="Send command" title="Send command" disabled>
+                <span data-icon="send" data-size="16"></span>
+              </button>
+            </form>
+
+            <div class="composer-hints">
+              <span class="hint-left" id="voiceHint">Tap the mic or the orb to talk</span>
+              <span class="hint-mid">
+                <span id="voiceDot" class="hint-dot"></span>
+                <span id="voiceSupport">Checking voice</span>
+              </span>
+              <span class="hint-right">Search <strong>Google</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <aside id="statusPanel" class="hud-panel panel-right">
+          <div class="panel-head">
+            <div class="panel-title">
+              <span data-icon="activity" data-size="14"></span>
+              Web console
+            </div>
+            <span class="live-tag">Live</span>
+          </div>
+          <div class="panel-rule"></div>
+          <div class="panel-scroll">
+            <div class="stats-grid">
+              <div class="stat-card tone-cyan">
+                <span class="stat-label">Brain</span>
+                <span id="statBrain" class="stat-value is-small">Built-in</span>
+              </div>
+              <div class="stat-card tone-ok">
+                <span class="stat-label">Voice input</span>
+                <span id="statVoice" class="stat-value is-small">Checking</span>
+              </div>
+              <div class="stat-card tone-cyan">
+                <span class="stat-label">Voice out</span>
+                <span id="statVoiceOut" class="stat-value is-small">Browser</span>
+              </div>
+              <div class="stat-card tone-amber">
+                <span class="stat-label">Web search</span>
+                <span class="stat-value is-small">Google</span>
+              </div>
+            </div>
+
+            <div class="feed-section-label"><span>Desktop app only</span></div>
+            <div class="web-notes">
+              <div class="web-note">
+                <span data-icon="app-window" data-size="16"></span>
+                <div><strong>Open apps like Steam</strong><span>The web copy can't open programs on your PC.</span></div>
+              </div>
+              <div class="web-note">
+                <span data-icon="file" data-size="16"></span>
+                <div><strong>Read files on your PC</strong><span>The browser can't see your folders or drives.</span></div>
+              </div>
+              <div class="web-note">
+                <span data-icon="mail" data-size="16"></span>
+                <div><strong>Gmail and email</strong><span>Connect and read Gmail in the desktop app.</span></div>
+              </div>
+              <div class="web-note">
+                <span data-icon="monitor" data-size="16"></span>
+                <div><strong>Control your PC</strong><span>Sound, brightness, clipboard and screenshots need the desktop app.</span></div>
+              </div>
+            </div>
+
+            <div class="feed-section-label"><span>Setup</span><span id="setupBadge" class="feed-count">Built-in brain</span></div>
+            <div class="web-notes">
+              <div class="web-note">
+                <span data-icon="key" data-size="16"></span>
+                <div>
+                  <strong id="brainNoteTitle">No key needed</strong>
+                  <span id="brainNoteText">The built-in brain chats, searches Google, and tells the time. For open-ended answers, add OPENAI_API_KEY in Freebuff under Sites, then Secrets.</span>
+                </div>
+              </div>
+              <div class="web-note">
+                <span data-icon="download" data-size="16"></span>
+                <div>
+                  <strong>Add it as an app</strong>
+                  <span>Use your browser menu to install JARVIS. <button id="installHelpBtn" type="button" class="link-btn">How to install</button></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-foot-note"><span class="pulse-dot is-small"></span> Full chat needs the desktop app</div>
+        </aside>
+      </main>
+
+      <footer class="telemetry">
+        <div class="telemetry-group">
+          <span id="footDot" class="telemetry-dot"></span>
+          <span>Web node 0x7F</span>
+          <span class="telemetry-sep">//</span>
+          <span>Browser</span>
+          <span class="telemetry-sep hide-sm">//</span>
+          <span class="hide-sm">Installable app</span>
+        </div>
+        <div class="telemetry-group telemetry-center">
+          <span data-icon="cpu" data-size="11"></span>
+          <span id="footSession">Session 00:00:00</span>
+          <span class="telemetry-sep">//</span>
+          <span id="footLlm">LLM BUILTIN</span>
+        </div>
+        <div class="telemetry-group">
+          <span>Voice browser</span>
+          <span class="telemetry-sep">//</span>
+          <span id="footVersion">v1.3.0</span>
+        </div>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <div id="infoLayer" class="settings-layer" hidden>
+      <div id="infoScrim" class="settings-scrim"></div>
+      <aside class="settings-drawer" role="dialog" aria-modal="true" aria-label="Setup and install">
+        <div class="settings-head">
+          <div>
+            <span class="eyebrow">Web app setup</span>
+            <h2>Setup &amp; install</h2>
+          </div>
+          <button id="infoClose" type="button" class="icon-ghost is-large" title="Close" aria-label="Close setup">
+            <span data-icon="x" data-size="16"></span>
+          </button>
+        </div>
+        <div class="settings-body">
+          <div class="settings-section">
+            <div class="settings-group">
+              <h3>Brain</h3>
+              <div id="infoBrain" class="info-kv is-warn">
+                <span data-icon="key" data-size="16"></span>
+                <span id="infoBrainText">Checking the web core...</span>
+              </div>
+              <p class="settings-note">
+                Chat works with no key. For open-ended answers, JARVIS uses OpenAI. In Freebuff, open Sites, pick J.A.R.V.I.S., open
+                Secrets, and add <strong>OPENAI_API_KEY</strong>. The key stays on the server and never reaches the page. Never send a
+                key in chat.
+              </p>
+            </div>
+
+            <div class="settings-group">
+              <h3>Voice</h3>
+              <div id="infoVoiceIn" class="info-kv">
+                <span data-icon="mic" data-size="16"></span>
+                <span id="infoVoiceInText">Checking voice input...</span>
+              </div>
+              <div id="infoVoiceOutKv" class="info-kv">
+                <span data-icon="volume2" data-size="16"></span>
+                <span id="infoVoiceOutText">Checking spoken replies...</span>
+              </div>
+              <p class="settings-note">
+                Voice input uses the browser microphone. Tap the mic or the orb and allow the microphone. The page must open with an
+                https:// address. Chrome and Edge on Windows, and Chrome on Android, work best for voice input. Spoken replies use your
+                browser voice.
+              </p>
+            </div>
+
+            <div class="settings-group">
+              <h3>Add it as an app</h3>
+              <p class="settings-note">Nothing to download or install on your PC. The browser opens JARVIS in its own app window.</p>
+              <div class="info-kv">
+                <span data-icon="monitor" data-size="16"></span>
+                <div>
+                  <strong>Windows PC (Chrome or Edge)</strong>
+                  <span>Open this site. Click the install icon in the address bar, or open the browser menu and click Install app. In Edge, click Apps, then Install this site as an app.</span>
+                </div>
+              </div>
+              <div class="info-kv">
+                <span data-icon="smartphone" data-size="16"></span>
+                <div>
+                  <strong>Android phone (Chrome)</strong>
+                  <span>Open this site. Tap the three-dot menu, then tap Add to Home screen or Install app. JARVIS gets its own icon.</span>
+                </div>
+              </div>
+              <button id="infoInstallBtn" type="button" class="btn primary" hidden>
+                <span data-icon="download" data-size="14"></span> Install JARVIS
+              </button>
+              <p class="settings-note" id="infoInstallState">If the install button is not shown, use the browser menu steps above.</p>
+            </div>
+
+            <div class="settings-group">
+              <h3>What needs the desktop app</h3>
+              <p class="settings-note">
+                Opening apps like Steam, reading your PC files, PC controls, and Gmail need the JARVIS desktop app. The web copy says so
+                in one short line when you ask.
+              </p>
+            </div>
+
+            <div class="settings-group">
+              <h3>Google search</h3>
+              <p class="settings-note">
+                Say "search for ..." or "open youtube". JARVIS shows a link card and opens a new tab when the browser allows it.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="settings-foot">
+          <span class="settings-foot-status">J.A.R.V.I.S. web · v1.3.0</span>
+          <div class="settings-foot-actions">
+            <button id="infoCloseBtn" type="button" class="btn">Close</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
