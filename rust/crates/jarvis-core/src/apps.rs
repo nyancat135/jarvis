@@ -442,8 +442,7 @@ fn registry_app_paths() -> Vec<ScannedApp> {
         let mut seen_targets: HashSet<String> = HashSet::new();
         for (root, path) in roots {
             let Ok(key) = RegKey::predef(root).open_subkey_with_flags(path, KEY_READ) else { continue };
-            let Ok(names) = key.enum_keys() else { continue };
-            for sub_name in names.flatten().take(300) {
+            for sub_name in key.enum_keys().flatten().take(300) {
                 let stem = sub_name
                     .trim_end_matches(".exe")
                     .trim_end_matches(".EXE")
