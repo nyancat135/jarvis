@@ -456,6 +456,22 @@ fn handle_ipc(desktop: &mut DesktopState, request: IpcRequest) {
             show_main_window(desktop);
             Ok(json!(true))
         }
+        "reconnectMicrophone" => {
+            let reloaded = desktop
+                .capture_webview
+                .as_ref()
+                .map(|webview| webview.evaluate_script("window.location.reload();").is_ok())
+                .unwrap_or(false);
+            if reloaded {
+                log_line(
+                    Some(&desktop.data_dir),
+                    "microphone capture window reloaded from the setup check",
+                );
+                Ok(json!({ "ok": true }))
+            } else {
+                Err("The microphone capture window is not available. Restart J.A.R.V.I.S. and try again.".to_string())
+            }
+        }
         "settingsChanged" => {
             let next = request
                 .params

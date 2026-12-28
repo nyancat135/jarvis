@@ -17,7 +17,6 @@ const DEFAULT_MODEL: &str = "ggml-tiny.en.bin";
 const MODEL_BASE_URL: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main";
 #[cfg(feature = "stt")]
 const SAMPLE_RATE: u32 = 16000;
-#[cfg(feature = "stt")]
 const MIN_MODEL_BYTES: u64 = 1_000_000;
 
 struct SttInner {
@@ -170,8 +169,16 @@ impl Stt {
     }
 
     /// Same fields as `sttStatus()` in the Node backend:
-    /// `{ status, engine, error, loadedAt, modelDir }`.
+    /// `{ status, engine, error, loadedAt, modelDir }`, plus the model file
+    /// state used by the setup check.
     pub fn status(&self) -> Value {
+        let (downloaded, bytes) = match std::fs::metadata(&self.model_path) {
+            Ok(meta) => {
+                let len = meta.len();
+                (len >= MIN_MODEL_BYTES, len)
+            }
+            Err(_) => (false, 0),
+        };
         let inner = self.inner.lock().unwrap_or_else(|p| p.into_inner());
         json!({
             "status": inner.status,
@@ -179,7 +186,15 @@ impl Stt {
             "error": inner.error,
             "loadedAt": inner.loaded_at,
             "modelDir": self.models_dir.to_string_lossy(),
+            "downloaded": downloaded,
+            "bytes": bytes,
         })
+    }
+
+    /// Delete the downloaded model file so the next `ensure` fetches it again.
+    pub fn remove_model_file(&self) {
+        let _ = std::fs::remove_file(&self.model_path);
+        let _ = std::fs::remove_file(self.model_path.with_extension("download"));
     }
 
     /// Flip the status to `loading` synchronously so the HUD can show it

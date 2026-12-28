@@ -14,11 +14,15 @@ import {
   SlidersHorizontal,
   Trash2,
   Volume2,
+  Wrench,
   X,
+  XCircle,
 } from 'lucide-react';
 import { api } from '../api.js';
+import { probeMicrophone } from '../micProbe.js';
 
 const TABS = [
+  { id: 'setup', label: 'Setup check', icon: ShieldCheck },
   { id: 'voice', label: 'Voice & Wake', icon: Volume2 },
   { id: 'assistant', label: 'Assistant', icon: SlidersHorizontal },
   { id: 'email', label: 'Email', icon: Mail },
@@ -86,6 +90,9 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
   const [gmailBusy, setGmailBusy] = useState('');
   const [gmailError, setGmailError] = useState('');
   const [gmailNote, setGmailNote] = useState('');
+  const [setupReport, setSetupReport] = useState(null);
+  const [setupBusy, setSetupBusy] = useState('');
+  const [setupError, setSetupError] = useState('');
 
   useEffect(() => {
     if (!open || !settings) return;
@@ -119,6 +126,9 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
     setGmailError('');
     setGmailNote('');
     setGmailBusy('');
+    setSetupReport(null);
+    setSetupBusy('');
+    setSetupError('');
     // Only re-seed the form when the drawer opens; saving updates the settings prop
     // while the drawer stays open and must not reset the current tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -356,6 +366,98 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
     }
   };
 
+  const refreshSetupReport = async () => {
+    const probe = await probeMicrophone(form?.micDeviceId || settings?.micDeviceId || '');
+    const report = await api.setupCheck({ desktop: !!DESKTOP_BRIDGE, microphone: probe });
+    setSetupReport(report);
+    return report;
+  };
+
+  const runSetupCheck = async () => {
+    if (setupBusy) return;
+    setSetupBusy('check');
+    setSetupError('');
+    try {
+      await refreshSetupReport();
+      await onRefresh?.();
+    } catch (err) {
+      setSetupError(err.message || 'The setup check could not run.');
+    } finally {
+      setSetupBusy('');
+    }
+  };
+
+  const handleSetupFix = async (fixItem) => {
+    if (setupBusy) return;
+    const id = fixItem.id;
+    setSetupError('');
+    if (fixItem.kind === 'app') {
+      if (id === 'test_mic') {
+        await runSetupCheck();
+        return;
+      }
+      if (id === 'reconnect_mic') {
+        setSetupBusy(id);
+        try {
+          if (DESKTOP_BRIDGE?.reconnectMicrophone) {
+            await DESKTOP_BRIDGE.reconnectMicrophone();
+            pushToast?.('Reconnected the microphone capture window.', 'info');
+          } else {
+            const opened = window.open('/voice-capture.html', '_blank');
+            if (!opened) {
+              throw new Error('The browser blocked the voice capture tab. Allow pop-ups for this page, then try again.');
+            }
+            pushToast?.('Opened the voice capture page. Keep that tab open, then run the check again.', 'info');
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1400));
+          await refreshSetupReport();
+          await onRefresh?.();
+        } catch (err) {
+          const message = err.message || 'Could not reconnect the microphone.';
+          setSetupError(message);
+          pushToast?.(message, 'error');
+        } finally {
+          setSetupBusy('');
+        }
+        return;
+      }
+      if (id === 'open_voice_tab') {
+        setTab('voice');
+        setTimeout(() => document.getElementById('fish-api-key-input')?.focus(), 60);
+        return;
+      }
+      if (id === 'open_email_tab') {
+        setTab('email');
+        setTimeout(() => document.getElementById('google-client-id-input')?.focus(), 60);
+        return;
+      }
+      return;
+    }
+
+    setSetupBusy(id);
+    try {
+      const result = await api.setupFix(id);
+      if (result?.ok === false) {
+        const message = result.error || result.message || 'The fix did not work.';
+        setSetupError(message);
+        pushToast?.(message, 'error');
+        return;
+      }
+      const message = result?.message || result?.speech || 'Fixed.';
+      pushToast?.(message, id.startsWith('open_') ? 'info' : 'ok');
+      await onRefresh?.();
+      if (id === 'download_whisper' || id === 'enable_tts' || id === 'gmail_connect') {
+        await refreshSetupReport();
+      }
+    } catch (err) {
+      const message = err.message || 'The fix did not work.';
+      setSetupError(message);
+      pushToast?.(message, 'error');
+    } finally {
+      setSetupBusy('');
+    }
+  };
+
   const fishSource = settings.fishApiKeySource === 'env' ? '.env' : 'local settings';
   const llmNeedsKey = form.llmProvider === 'openai';
   const lastScan = health?.apps?.lastScan
@@ -411,6 +513,101 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
         </nav>
 
         <div className="settings-body">
+          {tab === 'setup' && (
+            <div className="settings-section">
+              <div className="settings-banner">
+                <ShieldCheck size={15} />
+                <div>
+                  <strong>Setup check</strong>
+                  <span>
+                    One test for the microphone, microphone permission, the local Whisper model, WebView2, the Fish Audio
+                    key and the Gmail connection. It names what is broken and gives a fix button where one is possible.
+                  </span>
+                </div>
+              </div>
+              <div className="setup-run-row">
+                <button type="button" className="btn primary" onClick={runSetupCheck} disabled={!!setupBusy}>
+                  {setupBusy === 'check' ? <Loader2 size={14} className="spin" /> : <ShieldCheck size={14} />}
+                  {setupBusy === 'check' ? 'Checking…' : 'Run setup check'}
+                </button>
+                <span className="inline-note">
+                  {setupBusy === 'check'
+                    ? 'Testing the microphone and services. Allow microphone access if your system asks.'
+                    : 'Takes about two seconds. The microphone test listens for 1.5 seconds.'}
+                </span>
+              </div>
+              {setupError && (
+                <div className="test-result is-error">
+                  <AlertTriangle size={14} />
+                  <div><strong>{setupError}</strong></div>
+                </div>
+              )}
+              {setupReport && Array.isArray(setupReport.checks) && (
+                <>
+                  <div className={`settings-banner ${setupReport.summary?.allOk ? 'is-ok' : 'is-warn'}`}>
+                    {setupReport.summary?.allOk ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
+                    <div>
+                      <strong>
+                        {setupReport.summary?.allOk
+                          ? 'All checks passed.'
+                          : `${setupReport.summary?.ok ?? 0} of ${setupReport.summary?.total ?? setupReport.checks.length} checks passed. ${setupReport.summary?.issues ?? 0} need attention.`}
+                      </strong>
+                      <span>
+                        {setupReport.summary?.allOk
+                          ? 'Voice input, spoken replies and mail are ready on this PC.'
+                          : 'Use the buttons under each item to fix it, then run the check again.'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="setup-list">
+                    {setupReport.checks.map((item) => {
+                      const status = item.status || 'unknown';
+                      const StatusIcon = status === 'ok' ? CheckCircle2 : status === 'warn' ? AlertTriangle : status === 'fail' ? XCircle : AlertTriangle;
+                      const stateLabel = status === 'ok' ? 'Ready' : status === 'warn' ? 'Warning' : status === 'fail' ? 'Broken' : 'Not tested';
+                      return (
+                        <article key={item.id} className={`setup-item is-${status}`}>
+                          <span className="setup-item-icon"><StatusIcon size={16} /></span>
+                          <div className="setup-item-copy">
+                            <div className="setup-item-head">
+                              <strong>{item.label}</strong>
+                              <span className="setup-item-state">{stateLabel}</span>
+                            </div>
+                            <p className="setup-item-summary">{item.summary}</p>
+                            {item.detail && <p className="setup-item-detail">{item.detail}</p>}
+                            {Array.isArray(item.fixes) && item.fixes.length > 0 && (
+                              <div className="setup-item-actions">
+                                {item.fixes.map((fixItem) => {
+                                  const fixBusy = setupBusy === fixItem.id;
+                                  const appFix = fixItem.kind === 'app';
+                                  return (
+                                    <button
+                                      key={`${item.id}-${fixItem.id}`}
+                                      type="button"
+                                      className={`btn small ${appFix ? 'ghost' : 'primary'}`}
+                                      onClick={() => handleSetupFix(fixItem)}
+                                      disabled={!!setupBusy}
+                                    >
+                                      {fixBusy ? <Loader2 size={12} className="spin" /> : <Wrench size={12} />}
+                                      {fixBusy && fixItem.id === 'gmail_connect' ? 'Waiting for Google sign-in…' : fixItem.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                  <p className="settings-note">
+                    Fixes run on this PC only. The Gmail fix opens the normal Google sign-in page in your browser.
+                    No password is typed into J.A.R.V.I.S.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+
           {tab === 'voice' && (
             <div className="settings-section">
               <div className={`settings-banner ${settings.fishApiKeySet ? 'is-ok' : 'is-warn'}`}>
@@ -434,6 +631,7 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
                   hint="Stored only on this PC. Leave blank to keep the current key. Scoped keys need the tts:write scope."
                 >
                   <input
+                    id="fish-api-key-input"
                     className="input"
                     type="password"
                     autoComplete="new-password"
@@ -748,6 +946,7 @@ export default function SettingsPanel({ open, settings, health, onClose, onSaved
                     <div className="field-grid">
                       <Field label="Google OAuth client ID" hint="From Google Cloud: Google Auth Platform, Clients, your Desktop app client.">
                         <input
+                          id="google-client-id-input"
                           className="input mono"
                           type="text"
                           spellCheck="false"

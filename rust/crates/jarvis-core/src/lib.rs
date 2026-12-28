@@ -17,6 +17,7 @@ pub mod gmail;
 pub mod llm;
 pub mod server;
 pub mod settings;
+pub mod setup;
 pub mod stt;
 pub mod system;
 pub mod text;

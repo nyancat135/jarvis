@@ -61,6 +61,7 @@ In the desktop app, speech recognition runs locally with Whisper. Microphone aud
 </table>
 
 - **Assistant.** Pick the built-in router, Ollama or an OpenAI-compatible model, choose how J.A.R.V.I.S. addresses you, and set when it asks for confirmation.
+- **Setup check.** One button tests the microphone, microphone permission, the local Whisper model, WebView2, the Fish Audio key and the Gmail connection. It names what is broken and offers a fix button for each problem.
 - **System.** Start on login, rescan apps, add folders to search, and add custom app shortcuts.
 
 ## Works with

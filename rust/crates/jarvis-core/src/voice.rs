@@ -1233,6 +1233,27 @@ impl VoiceService {
         self.health()
     }
 
+    /// Speech model snapshot for the setup check.
+    pub fn stt_status(&self) -> Value {
+        self.stt.status()
+    }
+
+    /// Start (or retry) loading the local speech model from the setup check.
+    /// `force` deletes the cached model first so a broken download is replaced.
+    pub async fn ensure_stt(&self, force: bool) -> Value {
+        if force {
+            self.stt.remove_model_file();
+        }
+        self.stt.mark_loading();
+        self.broadcast_status();
+        let result = self.stt.ensure().await;
+        self.broadcast_status();
+        match result {
+            Ok(()) => json!({ "ok": true, "status": self.stt.status() }),
+            Err(error) => json!({ "ok": false, "error": error, "status": self.stt.status() }),
+        }
+    }
+
     /// Stop timers, close the capture socket and reset voice state on shutdown.
     pub fn close(&self) {
         self.stopped.store(true, Ordering::SeqCst);

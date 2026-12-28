@@ -55,6 +55,7 @@ const INIT_SCRIPT: &str = r#"(function () {
     getDesktopSettings: function () { return call('getDesktopSettings'); },
     setLaunchAtLogin: function (enabled) { return call('setLaunchAtLogin', { enabled: !!enabled }); },
     showWindow: function () { return call('showWindow'); },
+    reconnectMicrophone: function () { return call('reconnectMicrophone'); },
     settingsChanged: function (settings) {
       var hotkey = (settings && settings.pttHotkey) || '';
       call('settingsChanged', { settings: { pttHotkey: hotkey } }).catch(function () {});
@@ -112,7 +113,7 @@ mod tests {
         let script = initialization_script("linux");
         assert!(script.contains("window.jarvisDesktop = {"));
         assert!(script.contains("platform: 'linux'"));
-        for method in ["getDesktopSettings", "setLaunchAtLogin", "showWindow", "settingsChanged", "__jarvisResolve"] {
+        for method in ["getDesktopSettings", "setLaunchAtLogin", "showWindow", "reconnectMicrophone", "settingsChanged", "__jarvisResolve"] {
             assert!(script.contains(method), "missing {method}");
         }
     }

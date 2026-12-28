@@ -168,6 +168,8 @@ impl AppServices {
             .route("/api/gmail/status", get(gmail_status))
             .route("/api/gmail/connect", post(gmail_connect))
             .route("/api/gmail/disconnect", post(gmail_disconnect))
+            .route("/api/setup/check", post(setup_check))
+            .route("/api/setup/fix", post(setup_fix))
             .route("/api/tools", get(get_tools))
             .route("/api/tools/{name}", post(tool_call))
             .route("/api/screenshots/{*path}", get(screenshot_file))
@@ -757,6 +759,121 @@ async fn gmail_connect(State(state): State<Arc<AppServices>>) -> Response {
 
 async fn gmail_disconnect(State(state): State<Arc<AppServices>>) -> Response {
     ok_json(crate::gmail::disconnect(&state.ctx).await)
+}
+
+/* ── Setup check ─────────────────────────────────────────────────────────── */
+
+fn platform_name() -> &'static str {
+    if cfg!(windows) {
+        "win32"
+    } else if cfg!(target_os = "macos") {
+        "darwin"
+    } else {
+        "linux"
+    }
+}
+
+async fn setup_check(State(state): State<Arc<AppServices>>, Json(body): Json<Value>) -> Response {
+    let desktop = body.get("desktop").and_then(Value::as_bool).unwrap_or(false);
+    let probe = body.get("microphone").filter(|value| value.is_object());
+    let version = crate::setup::webview2_installed_version();
+    let voice = state.voice.status();
+    let tts = state.tts.status();
+    let gmail = crate::gmail::status(&state.ctx);
+    let checks = crate::setup::build_checks(
+        platform_name(),
+        desktop,
+        version.as_deref(),
+        &voice,
+        &tts,
+        &gmail,
+        probe,
+    );
+    ok_json(crate::setup::report(checks))
+}
+
+fn fix_result(result: Result<(), String>, success: &str) -> Value {
+    match result {
+        Ok(()) => json!({ "ok": true, "message": success }),
+        Err(error) => json!({ "ok": false, "error": error, "message": error }),
+    }
+}
+
+async fn setup_fix(State(state): State<Arc<AppServices>>, Json(body): Json<Value>) -> Response {
+    let action = body.get("action").and_then(Value::as_str).unwrap_or("").trim();
+    let result: Value = match action {
+        "download_whisper" => {
+            let status = state.voice.stt_status();
+            let force = status.get("status").and_then(Value::as_str) == Some("error");
+            let mut outcome = state.voice.ensure_stt(force).await;
+            if let Some(object) = outcome.as_object_mut() {
+                if object.get("ok").and_then(Value::as_bool) == Some(true) {
+                    object.insert("message".into(), json!("The local voice model is ready."));
+                } else {
+                    let message = object
+                        .get("error")
+                        .and_then(Value::as_str)
+                        .unwrap_or("The voice model could not be downloaded.")
+                        .to_string();
+                    object.insert("message".into(), json!(message));
+                }
+            }
+            outcome
+        }
+        "open_models_folder" => {
+            let dir = state.ctx.config.models_dir.clone();
+            let _ = std::fs::create_dir_all(&dir);
+            fix_result(crate::setup::open_path_external(&dir), "Opened the voice model folder.")
+        }
+        "open_webview2_download" => fix_result(
+            crate::setup::open_url_external(crate::setup::WEBVIEW2_DOWNLOAD_URL),
+            "Opened the WebView2 download page in your browser.",
+        ),
+        "open_mic_settings" => {
+            let message = if cfg!(windows) {
+                "Opened Windows microphone privacy settings."
+            } else {
+                "Opened microphone privacy settings."
+            };
+            fix_result(crate::setup::open_microphone_privacy_settings(), message)
+        }
+        "enable_tts" => {
+            update_settings(&state.ctx.db, &state.ctx.events, &json!({ "ttsEnabled": true }));
+            state.voice.notify_settings_changed();
+            log_activity(
+                &state.ctx,
+                "system",
+                "Settings updated",
+                "Fish Audio replies turned on from the setup check",
+                "info",
+            );
+            json!({ "ok": true, "message": "Fish Audio replies are on." })
+        }
+        "test_fish" => match state.tts.create_speech_session("All systems nominal, sir.", None).await {
+            Ok(session) => {
+                if let Some(id) = session.get("id").and_then(Value::as_str) {
+                    state.tts.cancel_session(id);
+                }
+                json!({ "ok": true, "message": "Fish Audio accepted the key and returned audio." })
+            }
+            Err(error) => json!({ "ok": false, "error": error.error, "message": error.error, "code": error.code }),
+        },
+        "gmail_connect" => {
+            let outcome = crate::gmail::connect(&state.ctx).await;
+            if outcome.get("ok").and_then(Value::as_bool) == Some(true) {
+                outcome
+            } else {
+                let message = outcome
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("Gmail sign-in failed.")
+                    .to_string();
+                json!({ "ok": false, "error": message, "message": message })
+            }
+        }
+        _ => return ApiError::bad_request(format!("Unknown setup fix: {action}")).into_response(),
+    };
+    ok_json(result)
 }
 
 async fn email_test(State(state): State<Arc<AppServices>>, Json(body): Json<Value>) -> Response {
