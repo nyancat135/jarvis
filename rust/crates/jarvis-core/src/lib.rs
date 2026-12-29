@@ -15,6 +15,7 @@ pub mod events;
 pub mod files;
 pub mod gmail;
 pub mod llm;
+pub mod local_tts;
 pub mod media;
 pub mod server;
 pub mod settings;

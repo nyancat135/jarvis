@@ -116,6 +116,8 @@ export default function App() {
   const [orbState, setOrbState] = useState('idle');
   const [interim, setInterim] = useState('');
   const [voiceChannel, setVoiceChannel] = useState(null);
+  const [voiceIssue, setVoiceIssue] = useState('');
+  const [ttsBusy, setTtsBusy] = useState(false);
   const [input, setInput] = useState('');
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState(() => new Date());
@@ -156,8 +158,9 @@ export default function App() {
     }).catch(() => {});
   }, []);
   const handleAudioStart = useCallback((provider) => {
+    setVoiceIssue('');
     setOrbState('speaking');
-    setVoiceChannel(provider === 'fish' ? 'fish' : 'browser');
+    setVoiceChannel(provider === 'fish' ? 'fish' : provider === 'local' ? 'local' : 'browser');
     reportPlayback(true);
   }, [reportPlayback]);
   const handleAudioEnd = useCallback(() => {
@@ -173,7 +176,10 @@ export default function App() {
   );
   const handleAudioError = useCallback(
     (message) => {
-      pushToast(message || 'Voice playback failed.', 'error');
+      const text = message || 'Voice playback failed.';
+      setVoiceIssue(text);
+      setOrbState((prev) => (prev === 'speaking' ? 'idle' : prev));
+      pushToast(text, 'error');
     },
     [pushToast]
   );
@@ -418,6 +424,7 @@ export default function App() {
       const seq = commandSeqRef.current + 1;
       commandSeqRef.current = seq;
       audio.stopSpeaking();
+      setVoiceIssue('');
       setInput('');
       setInterim('');
       setOrbState('thinking');
@@ -455,6 +462,7 @@ export default function App() {
           if (seq !== commandSeqRef.current) return;
           if (provider === 'browser') setVoiceChannel('browser');
           else if (provider === 'fish') setVoiceChannel('fish');
+          else if (provider === 'local') setVoiceChannel('local');
           if (provider === null || provider === 'none' || provider === 'blocked') {
             setOrbState((prev) => (prev === 'thinking' ? 'idle' : prev));
           }
@@ -470,16 +478,18 @@ export default function App() {
 
   const handleSubmitInput = useCallback(
     (value) => {
+      audio.unlock().catch(() => {});
       handleCommand(value, 'text');
     },
-    [handleCommand]
+    [audio, handleCommand]
   );
 
   const handleQuick = useCallback(
     (command) => {
+      audio.unlock().catch(() => {});
       handleCommand(command, 'quick');
     },
-    [handleCommand]
+    [audio, handleCommand]
   );
 
   /* ── Voice input (wake word + push-to-talk + barge-in) ────────────────── */
@@ -580,6 +590,64 @@ export default function App() {
     voice.toggleSingle();
   }, [audio, handleBargeIn, orbState, voice]);
 
+  const handleToggleTts = useCallback(async () => {
+    if (ttsBusy) return;
+    const current = settingsRef.current?.ttsEnabled !== false;
+    const next = !current;
+    setTtsBusy(true);
+    audio.unlock().catch(() => {});
+    try {
+      const updated = await api.updateSettings({ ttsEnabled: next });
+      setSettings(updated);
+      settingsRef.current = updated;
+      setVoiceIssue('');
+      if (!next) {
+        audio.stopSpeaking();
+        setOrbState((prev) => (prev === 'speaking' ? 'idle' : prev));
+        pushToast('Spoken replies are off, sir.', 'info');
+      } else {
+        setVoiceChannel(null);
+        pushToast('Spoken replies are on, sir.', 'ok');
+        try {
+          const provider = await audio.speak('Spoken replies are on, sir.');
+          if (provider === 'fish') setVoiceChannel('fish');
+          else if (provider === 'local') setVoiceChannel('local');
+          else if (provider === 'browser') setVoiceChannel('browser');
+        } catch {
+          // The voice pipeline reports its own errors.
+        }
+      }
+    } catch (error) {
+      pushToast(error.message || 'Could not update spoken replies.', 'error');
+    } finally {
+      setTtsBusy(false);
+    }
+  }, [audio, pushToast, ttsBusy]);
+
+  const handleVoiceNoteClick = useCallback(() => {
+    const ttsOnNow = settingsRef.current?.ttsEnabled !== false;
+    if (!ttsOnNow) {
+      handleToggleTts();
+      return;
+    }
+    setVoiceIssue('');
+    let last = null;
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const item = messages[i];
+      if (item.role === 'assistant' && !item.greeting && item.content) {
+        last = item;
+        break;
+      }
+    }
+    if (!last) return;
+    audio.unlock().catch(() => {});
+    audio.speak(last.content, { messageId: last.id }).then((provider) => {
+      if (provider === 'browser') setVoiceChannel('browser');
+      else if (provider === 'fish') setVoiceChannel('fish');
+      else if (provider === 'local') setVoiceChannel('local');
+    }).catch(() => {});
+  }, [audio, handleToggleTts, messages]);
+
   /* ── Confirmations ────────────────────────────────────────────────────── */
   const handleConfirm = useCallback(async () => {
     const action = pendingRef.current[0];
@@ -603,6 +671,7 @@ export default function App() {
         if (seq === commandSeqRef.current) {
           if (provider === 'browser') setVoiceChannel('browser');
           else if (provider === 'fish') setVoiceChannel('fish');
+          else if (provider === 'local') setVoiceChannel('local');
         }
       }
     } catch (error) {
@@ -646,10 +715,15 @@ export default function App() {
       setSettings(updated);
       settingsRef.current = updated;
       setVoiceChannel(null);
+      setVoiceIssue('');
+      if (updated?.ttsEnabled === false) {
+        audio.stopSpeaking();
+        setOrbState((prev) => (prev === 'speaking' ? 'idle' : prev));
+      }
       DESKTOP_BRIDGE?.settingsChanged?.(updated);
       refreshHealth();
     },
-    [refreshHealth]
+    [audio, refreshHealth]
   );
 
   const handleRescan = useCallback(async () => {
@@ -784,14 +858,24 @@ export default function App() {
     caption = 'Awaiting your command, sir.';
   }
 
-  const ttsChip = !settings?.ttsEnabled
+  const ttsOn = settings?.ttsEnabled !== false;
+  const ttsChip = !ttsOn
     ? { label: 'Voice off', tone: 'dim', icon: VolumeX, title: 'Spoken replies are turned off.' }
-    : voiceChannel === 'browser'
-      ? { label: 'Browser voice', tone: 'amber', icon: Volume2, title: 'Fish Audio was unavailable. Browser speech fallback is active.' }
-      : health.tts?.configured
-        ? { label: 'Fish Audio', tone: 'cyan', icon: Volume2, title: `Fish Audio streaming · ${health.tts.model}` }
-        : { label: 'Voice fallback', tone: 'amber', icon: Volume2, title: 'Add a Fish Audio key in Settings to stream natural voice. Browser fallback is used.' };
+    : voiceChannel === 'local'
+      ? { label: 'System voice', tone: 'cyan', icon: Volume2, title: 'Spoken replies use the installed system voice on this PC.' }
+      : voiceChannel === 'browser'
+        ? { label: 'Browser voice', tone: 'amber', icon: Volume2, title: 'Fish Audio was unavailable. Browser speech fallback is active.' }
+        : health.tts?.configured
+          ? { label: 'Fish Audio', tone: 'cyan', icon: Volume2, title: `Fish Audio streaming · ${health.tts.model}` }
+          : { label: 'Voice fallback', tone: 'amber', icon: Volume2, title: 'Add a Fish Audio key in Settings to stream natural voice. The browser or system voice is used.' };
   const TtsIcon = ttsChip.icon;
+  const voiceNote = !ttsOn
+    ? { text: 'Voice replies are off. Tap the speaker button to turn them on.', tone: 'is-off' }
+    : orbState === 'speaking'
+      ? { text: 'Speaking…', tone: 'is-speaking' }
+      : voiceIssue
+        ? { text: voiceIssue, tone: 'is-error' }
+        : null;
 
   const activeAction = pendingActions[0] || null;
   const confirmLabel = activeAction?.type === 'send_email' ? 'Send email' : activeAction?.type === 'run_shell' ? 'Run command' : 'Confirm';
@@ -848,6 +932,20 @@ export default function App() {
             <span className="chip-long">{wsConnected ? 'Core online' : 'Reconnecting'}</span>
             <span className="chip-short">{wsConnected ? 'Online' : 'Sync'}</span>
           </div>
+
+          <button
+            type="button"
+            className={`wake-btn voice-btn ${ttsOn ? 'is-armed' : 'is-off'}`}
+            onClick={handleToggleTts}
+            disabled={ttsBusy}
+            title={ttsOn ? 'Spoken replies are on. Tap to turn them off.' : 'Spoken replies are off. Tap to turn them on.'}
+            aria-label={ttsOn ? 'Turn spoken replies off' : 'Turn spoken replies on'}
+            aria-pressed={ttsOn}
+          >
+            {ttsOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+            <span className="wake-label">Speak</span>
+            <span className="wake-state">{ttsOn ? 'ON' : 'OFF'}</span>
+          </button>
 
           <div className={`tts-chip tone-${ttsChip.tone}`} title={ttsChip.title}>
             <TtsIcon size={12} />
@@ -922,6 +1020,11 @@ export default function App() {
             <span className="state-label">{stateLabel}</span>
             <span className="state-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
           </div>
+          {voiceNote && (
+            <button type="button" className={`voice-note ${voiceNote.tone}`} onClick={handleVoiceNoteClick}>
+              {voiceNote.text}
+            </button>
+          )}
 
           <div className={`stage-caption ${orbState === 'listening' || voice.listening ? 'is-interim' : ''} ${caption.length > 150 ? 'is-long' : ''}`} aria-live="polite">
             {caption}

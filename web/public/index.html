@@ -78,9 +78,9 @@
             <span>Browser voice</span>
           </div>
 
-          <button id="voiceBtn" type="button" class="wake-btn is-armed" aria-pressed="true" title="Turn spoken replies on or off.">
-            <span data-icon="volume2" data-size="13"></span>
-            <span class="wake-label">Voice</span>
+          <button id="voiceBtn" type="button" class="wake-btn voice-btn is-armed" aria-pressed="true" aria-label="Turn spoken replies off" title="Spoken replies are on. Tap to turn them off.">
+            <span data-icon="volume2" data-size="14"></span>
+            <span class="wake-label">Speak</span>
             <span id="voiceState" class="wake-state">ON</span>
           </button>
 
@@ -262,6 +262,7 @@
             <span id="stateLabel" class="state-label">System online</span>
             <span class="state-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </div>
+          <button id="voiceNote" type="button" class="voice-note" hidden></button>
 
           <div id="stageCaption" class="stage-caption" aria-live="polite">Awaiting your command, sir.</div>
 
@@ -479,7 +480,7 @@
         <div class="telemetry-group">
           <span>Voice browser</span>
           <span class="telemetry-sep">//</span>
-          <span id="footVersion">v1.4.0</span>
+          <span id="footVersion">v1.5.0</span>
         </div>
       </footer>
     </div>
@@ -535,7 +536,8 @@
               <p class="settings-note">
                 Voice input uses the browser microphone. Tap the mic or the orb and allow the microphone. The page must open with an
                 https:// address. Chrome and Edge on Windows, and Chrome on Android, work best for voice input. Spoken replies use your
-                browser voice.
+                browser voice. Tap the speaker button in the top bar to turn spoken replies on or off. If no voice is found, check
+                that the device has an English text-to-speech voice, raise the media volume, and reload the page.
               </p>
             </div>
 
@@ -579,7 +581,7 @@
           </div>
         </div>
         <div class="settings-foot">
-          <span class="settings-foot-status">J.A.R.V.I.S. web · v1.4.0</span>
+          <span class="settings-foot-status">J.A.R.V.I.S. web · v1.5.0</span>
           <div class="settings-foot-actions">
             <button id="infoCloseBtn" type="button" class="btn">Close</button>
           </div>

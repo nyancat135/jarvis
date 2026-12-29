@@ -718,3 +718,77 @@ html, body, #root { background: #01040a; }
 @media (prefers-reduced-motion: reduce) {
   .wave-line, .eq-bars.is-on i, .bin-pulse { animation: none; }
 }
+
+/* Voice status and speaker button */
+.voice-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: 26px;
+  max-width: 100%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 200, 255, 0.4);
+  background: rgba(6, 28, 56, 0.62);
+  color: #bfe8ff;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+}
+.voice-note.is-speaking {
+  color: #eafcff;
+  border-color: rgba(130, 228, 255, 0.72);
+  box-shadow: 0 0 18px rgba(70, 180, 255, 0.25);
+}
+.voice-note.is-speaking::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7fe6ff;
+  box-shadow: 0 0 9px #7fe6ff;
+  animation: softPulse 1s ease-in-out infinite;
+  flex: 0 0 auto;
+}
+.voice-note.is-off, .voice-note.is-warn {
+  color: #ffe9bf;
+  border-color: rgba(255, 205, 74, 0.62);
+  background: rgba(62, 40, 6, 0.6);
+}
+.voice-note.is-error {
+  color: #ffd4c8;
+  border-color: rgba(255, 130, 96, 0.62);
+  background: rgba(72, 20, 10, 0.58);
+}
+.wake-btn.is-off,
+.wake-btn.is-off:hover {
+  border-color: rgba(255, 205, 74, 0.65);
+  color: #ffe9bf;
+  background: linear-gradient(180deg, rgba(92, 58, 8, 0.72), rgba(34, 22, 4, 0.72));
+  box-shadow: 0 0 16px rgba(255, 190, 74, 0.2);
+}
+.wake-btn.is-off svg, .wake-btn.is-off .wake-state { color: #ffd166; }
+.voice-btn { min-height: 32px; padding: 0 11px; }
+.state-pill.is-speaking {
+  box-shadow: 0 0 20px rgba(90, 190, 255, 0.4), inset 0 0 16px rgba(90, 190, 255, 0.2);
+}
+@media (max-width: 1020px) {
+  .voice-btn { height: 34px; min-width: 56px; padding: 0 9px; gap: 4px; }
+  .voice-btn .wake-state { font-size: 7.5px; }
+  .voice-note { min-height: 32px; padding: 6px 12px; font-size: 8.5px; }
+}
+@media (max-width: 560px) {
+  .voice-note { max-width: 94vw; font-size: 8px; line-height: 1.45; }
+}
+@media (max-width: 1560px) {
+  .tts-chip { display: none; }
+  .link-chip .chip-short { display: none; }
+  .link-chip { padding: 0 8px; }
+}

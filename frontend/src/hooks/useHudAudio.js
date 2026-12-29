@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { chunkSpeech, estimateSpeechMs, pickBrowserVoice, targetSpeechLang } from './speechEngine.js';
 
 function withFallbackNote(message) {
   const text = String(message || '').trim() || 'Fish Audio is unavailable.';
@@ -10,8 +11,11 @@ function withFallbackNote(message) {
  *  - Fish Audio MP3 streams are fetched through the local backend into an
  *    <audio> element. A Web Audio AnalyserNode exposes live spectrum data so
  *    the orb is physically synced to the voice stream.
- *  - If the key is missing, Fish fails, playback is interrupted, or autoplay
- *    is blocked, playback falls back to the browser's speechSynthesis voice.
+ *  - If the key is missing, Fish fails, or playback is interrupted, speech falls
+ *    back to the browser voice. Speech is unlocked on the first tap, the voice
+ *    list is read whenever it arrives, and the device language is used.
+ *  - If the browser voice cannot start (for example a WebView with no voice),
+ *    the backend speaks with the installed Windows system voice.
  *  - stopSpeaking() performs instant barge-in and aborts the Fish fetch.
  */
 export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onError }) {
@@ -27,6 +31,88 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
   const tokenRef = useRef(0);
   const sessionIdRef = useRef(null);
   const [unlocked, setUnlocked] = useState(false);
+
+  // Browser speech state.
+  const voicesRef = useRef([]);
+  const primeRef = useRef(false);
+  const primeUtterRef = useRef(null);
+  const browserCleanupRef = useRef(null);
+  const localTimerRef = useRef(null);
+
+  const loadVoices = useCallback(() => {
+    try {
+      const list = window.speechSynthesis?.getVoices?.() || [];
+      if (list.length) voicesRef.current = list;
+    } catch {
+      // Keep the last list.
+    }
+    return voicesRef.current;
+  }, []);
+
+  useEffect(() => {
+    const synth = window.speechSynthesis;
+    if (!synth) return undefined;
+    loadVoices();
+    const onChange = () => loadVoices();
+    try {
+      synth.addEventListener?.('voiceschanged', onChange);
+    } catch {
+      // Ignore.
+    }
+    try {
+      synth.onvoiceschanged = onChange;
+    } catch {
+      // Ignore.
+    }
+    // Some browsers fill the list late without firing an event.
+    const timers = [300, 1000, 2500, 5000].map((ms) => setTimeout(loadVoices, ms));
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      try {
+        synth.removeEventListener?.('voiceschanged', onChange);
+      } catch {
+        // Ignore.
+      }
+      if (synth.onvoiceschanged === onChange) {
+        try {
+          synth.onvoiceschanged = null;
+        } catch {
+          // Ignore.
+        }
+      }
+    };
+  }, [loadVoices]);
+
+  /** Android Chrome and WebView2 need a silent utterance inside a user tap. */
+  const primeSpeech = useCallback(() => {
+    const synth = window.speechSynthesis;
+    const Utter = window.SpeechSynthesisUtterance;
+    if (!synth || !Utter || primeRef.current) return;
+    primeRef.current = true;
+    try {
+      if (!voicesRef.current.length) loadVoices();
+      const utter = new Utter(' ');
+      utter.volume = 0;
+      const voice = pickBrowserVoice(voicesRef.current);
+      if (voice) utter.voice = voice;
+      utter.lang = voice?.lang || targetSpeechLang();
+      const clear = () => {
+        if (primeUtterRef.current === utter) primeUtterRef.current = null;
+      };
+      utter.onend = clear;
+      utter.onerror = clear;
+      primeUtterRef.current = utter;
+      try {
+        if (synth.paused) synth.resume();
+      } catch {
+        // Ignore.
+      }
+      synth.speak(utter);
+    } catch {
+      primeRef.current = false;
+      primeUtterRef.current = null;
+    }
+  }, [loadVoices]);
 
   const ensureElement = useCallback(() => {
     if (!audioRef.current) {
@@ -63,8 +149,10 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
       }
     }
     if (ctxRef.current?.state === 'suspended') {
+      // Do not block speech on the audio graph resume promise: some
+      // WebViews resolve it late, and the reply must reach TTS right away.
       try {
-        await ctxRef.current.resume();
+        ctxRef.current.resume().catch(() => {});
       } catch {
         // The next user gesture will unlock it.
       }
@@ -74,10 +162,33 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
   }, [ensureElement]);
 
   const stopTransport = useCallback(() => {
+    const wasLocal = providerRef.current === 'local';
     if (sessionIdRef.current) {
       const id = sessionIdRef.current;
       sessionIdRef.current = null;
       fetch(`/api/tts/session/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+    }
+    if (localTimerRef.current) {
+      clearTimeout(localTimerRef.current);
+      localTimerRef.current = null;
+    }
+    const cleanup = browserCleanupRef.current;
+    browserCleanupRef.current = null;
+    if (cleanup) {
+      try {
+        cleanup(true);
+      } catch {
+        // Ignore.
+      }
+    } else if (providerRef.current === 'browser') {
+      try {
+        window.speechSynthesis?.cancel();
+      } catch {
+        // Ignore.
+      }
+    }
+    if (wasLocal) {
+      fetch('/api/tts/local-stop', { method: 'POST' }).catch(() => {});
     }
     const el = audioRef.current;
     if (el) {
@@ -95,73 +206,197 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
         // Ignore.
       }
     }
-    try {
-      window.speechSynthesis?.cancel();
-    } catch {
-      // Ignore.
-    }
   }, []);
 
-  const speakBrowser = useCallback((text, token, reason, notify = true) => {
-    if (token !== tokenRef.current) return 'none';
-    const synth = window.speechSynthesis;
-    const Utter = window.SpeechSynthesisUtterance;
-    if (!synth || !Utter) {
+  /** Speak with the installed system voice (Windows SAPI) through the backend. */
+  const speakLocal = useCallback(async (text, token, reason, notify = true) => {
+    if (token !== tokenRef.current) return null;
+    let response;
+    let data = {};
+    try {
+      response = await fetch('/api/tts/local-speak', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, lang: targetSpeechLang() }),
+      });
+      const raw = await response.text();
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        data = {};
+      }
+    } catch {
+      if (token !== tokenRef.current) return null;
       speakingRef.current = false;
       providerRef.current = 'none';
       cbRef.current.onSpeakingEnd?.('none');
-      cbRef.current.onError?.('No voice playback is available in this browser.');
+      cbRef.current.onError?.('Could not reach the system voice. Add a Fish Audio key in Settings, or install an English voice on this PC.');
       return 'none';
     }
-    try {
-      synth.cancel();
-      const utter = new Utter(text);
-      utter.lang = 'en-GB';
-      utter.rate = 1.02;
-      utter.pitch = 0.9;
-      utter.volume = 1;
-      const voices = synth.getVoices?.() || [];
-      const preferred =
-        voices.find((v) => /^en-GB/i.test(v.lang) && /male|daniel|george|arthur|ryan|google uk english male/i.test(v.name)) ||
-        voices.find((v) => /^en-GB/i.test(v.lang)) ||
-        voices.find((v) => /^en-US/i.test(v.lang) && /male|david|guy|google us english/i.test(v.name)) ||
-        voices.find((v) => /^en/i.test(v.lang));
-      if (preferred) utter.voice = preferred;
+    if (token !== tokenRef.current) {
+      if (response.ok) fetch('/api/tts/local-stop', { method: 'POST' }).catch(() => {});
+      return null;
+    }
+    if (!response.ok || data.ok === false) {
+      speakingRef.current = false;
+      providerRef.current = 'none';
+      cbRef.current.onSpeakingEnd?.('none');
+      cbRef.current.onError?.(data.error || 'No speech voice is available. Add a Fish Audio key in Settings, or install an English voice on this PC.');
+      return 'none';
+    }
+    providerRef.current = 'local';
+    speakingRef.current = true;
+    if (notify && reason) cbRef.current.onFallback?.(reason);
+    cbRef.current.onSpeakingStart?.('local');
+    localTimerRef.current = setTimeout(() => {
+      localTimerRef.current = null;
+      if (token !== tokenRef.current) return;
+      speakingRef.current = false;
+      if (providerRef.current === 'local') providerRef.current = 'none';
+      cbRef.current.onSpeakingEnd?.('local');
+    }, estimateSpeechMs(text));
+    return 'local';
+  }, []);
+
+  const speakBrowser = useCallback(
+    async (text, token, reason, notify = true, attempt = {}) => {
+      if (token !== tokenRef.current) return null;
+      const synth = window.speechSynthesis;
+      const Utter = window.SpeechSynthesisUtterance;
+      if (!synth || !Utter) {
+        return speakLocal(text, token, 'The browser has no speech voice. Using the system voice.', notify);
+      }
+      if (!voicesRef.current.length) loadVoices();
+      const voice = attempt.useDefaultVoice ? null : pickBrowserVoice(voicesRef.current);
+      const chunks = chunkSpeech(text);
+      let finished = false;
+      let started = false;
+      let startTimer = null;
+      let safetyTimer = null;
+
+      const clearTimers = () => {
+        clearTimeout(startTimer);
+        clearTimeout(safetyTimer);
+        startTimer = null;
+        safetyTimer = null;
+      };
+      const cleanup = (cancelSynth) => {
+        if (finished) return;
+        finished = true;
+        clearTimers();
+        if (browserCleanupRef.current === cleanup) browserCleanupRef.current = null;
+        if (cancelSynth) {
+          try {
+            synth.cancel();
+          } catch {
+            // Ignore.
+          }
+        }
+      };
+      browserCleanupRef.current = cleanup;
+
+      const finish = () => {
+        if (finished) return;
+        cleanup(false);
+        if (token !== tokenRef.current) return;
+        speakingRef.current = false;
+        if (providerRef.current === 'browser') providerRef.current = 'none';
+        cbRef.current.onSpeakingEnd?.('browser');
+      };
+
+      const tryLocal = (cause) => {
+        if (finished) return null;
+        cleanup(true);
+        if (token !== tokenRef.current) return null;
+        speakingRef.current = false;
+        providerRef.current = 'none';
+        const note = notify ? 'The browser voice did not start. Using the system voice.' : reason;
+        return speakLocal(text, token, note, notify);
+      };
 
       providerRef.current = 'browser';
       speakingRef.current = true;
-      utter.onstart = () => {
-        if (token !== tokenRef.current) return;
-        cbRef.current.onSpeakingStart?.('browser');
-      };
-      utter.onend = () => {
-        if (token !== tokenRef.current) return;
-        speakingRef.current = false;
-        providerRef.current = 'none';
-        cbRef.current.onSpeakingEnd?.('browser');
-      };
-      utter.onerror = () => {
-        if (token !== tokenRef.current) return;
-        speakingRef.current = false;
-        providerRef.current = 'none';
-        cbRef.current.onSpeakingEnd?.('browser');
-      };
-      if (notify) cbRef.current.onFallback?.(reason || 'Using the browser voice.');
+      if (notify && reason) cbRef.current.onFallback?.(reason);
       cbRef.current.onSpeakingStart?.('browser');
-      synth.speak(utter);
+
+      const speakChunk = (index, useDefaultVoice) => {
+        if (finished || token !== tokenRef.current) return;
+        if (index >= chunks.length) {
+          finish();
+          return;
+        }
+        const activeVoice = useDefaultVoice ? null : voice;
+        let utter;
+        try {
+          utter = new Utter(chunks[index]);
+        } catch {
+          tryLocal('synthesis-unavailable');
+          return;
+        }
+        if (activeVoice) utter.voice = activeVoice;
+        utter.lang = activeVoice?.lang || targetSpeechLang();
+        utter.rate = 1.02;
+        utter.pitch = 0.95;
+        utter.volume = 1;
+        utter.onstart = () => {
+          if (finished || token !== tokenRef.current) return;
+          started = true;
+          clearTimeout(startTimer);
+          startTimer = null;
+        };
+        utter.onend = () => {
+          if (finished || token !== tokenRef.current) return;
+          speakChunk(index + 1, useDefaultVoice);
+        };
+        utter.onerror = (event) => {
+          if (finished || token !== tokenRef.current) return;
+          const code = String(event?.error || 'unknown');
+          if (code === 'canceled' || code === 'interrupted') {
+            finish();
+            return;
+          }
+          if (!useDefaultVoice && activeVoice && (code === 'voice-unavailable' || code === 'language-unavailable')) {
+            setTimeout(() => {
+              if (!finished && token === tokenRef.current) speakChunk(index, true);
+            }, 60);
+            return;
+          }
+          tryLocal(code);
+        };
+        try {
+          if (synth.paused) synth.resume();
+          synth.speak(utter);
+        } catch {
+          tryLocal('synthesis-unavailable');
+          return;
+        }
+        if (!started) {
+          clearTimeout(startTimer);
+          startTimer = setTimeout(() => {
+            if (finished || token !== tokenRef.current || started) return;
+            try {
+              if (synth.paused) synth.resume();
+            } catch {
+              // Ignore.
+            }
+            startTimer = setTimeout(() => {
+              if (!finished && token === tokenRef.current && !started) tryLocal('no-start');
+            }, 1400);
+          }, 1700);
+        }
+      };
+
+      safetyTimer = setTimeout(finish, Math.min(180000, 14000 + String(text).length * 130));
+      speakChunk(0, !!attempt.useDefaultVoice);
       return 'browser';
-    } catch {
-      speakingRef.current = false;
-      providerRef.current = 'none';
-      cbRef.current.onSpeakingEnd?.('none');
-      cbRef.current.onError?.('Voice playback could not start.');
-      return 'none';
-    }
-  }, []);
+    },
+    [loadVoices, speakLocal]
+  );
 
   const unlock = useCallback(async () => {
+    primeSpeech();
     await ensureGraph();
-  }, [ensureGraph]);
+  }, [ensureGraph, primeSpeech]);
 
   const speak = useCallback(
     async (text, { messageId = null } = {}) => {
@@ -170,8 +405,13 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
       const token = tokenRef.current + 1;
       tokenRef.current = token;
       speakingRef.current = false;
-      providerRef.current = 'none';
       stopTransport();
+      providerRef.current = 'none';
+      try {
+        if (typeof navigator !== 'undefined' && navigator.userActivation?.isActive) primeSpeech();
+      } catch {
+        // Ignore.
+      }
 
       const el = await ensureGraph();
       if (token !== tokenRef.current) return null;
@@ -236,13 +476,13 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
             const remainder = parts.slice(failedAt).join(' ').trim();
             if (remainder) {
               stopTransport();
-              speakBrowser(remainder, token, 'Fish Audio could not finish the reply. The rest uses the browser voice.');
+              await speakBrowser(remainder, token, 'Fish Audio could not finish the reply. The rest uses the browser voice.');
               return;
             }
           }
         }
         speakingRef.current = false;
-        providerRef.current = 'none';
+        if (providerRef.current === 'fish') providerRef.current = 'none';
         sessionIdRef.current = null;
         cbRef.current.onSpeakingEnd?.('fish');
       };
@@ -250,40 +490,41 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
         if (token !== tokenRef.current) return;
         if (providerRef.current !== 'fish') return;
         stopTransport();
+        speakingRef.current = false;
+        providerRef.current = 'none';
         speakBrowser(clean, token, 'The Fish Audio stream was interrupted. Switching to the browser voice.');
       };
 
       el.src = `${data.streamUrl}${data.streamUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
       try {
         if (ctxRef.current?.state === 'suspended') {
-          await ctxRef.current.resume().catch(() => {});
+          try {
+            ctxRef.current.resume().catch(() => {});
+          } catch {
+            // Ignore.
+          }
         }
         await el.play();
         return 'fish';
       } catch (error) {
         if (token !== tokenRef.current) return null;
-        // The media error handler above may already have started the browser fallback.
+        // The media error handler above may already have started the fallback.
         if (providerRef.current !== 'fish') return null;
         stopTransport();
-        if (error?.name === 'NotAllowedError') {
-          speakingRef.current = false;
-          providerRef.current = 'none';
-          cbRef.current.onSpeakingEnd?.('none');
-          cbRef.current.onError?.('The browser blocked audio playback. Tap the HUD once, then try again.');
-          return 'blocked';
-        }
+        speakingRef.current = false;
+        providerRef.current = 'none';
         return speakBrowser(clean, token, 'Fish Audio playback failed. Switching to the browser voice.');
       }
     },
-    [ensureGraph, speakBrowser, stopTransport]
+    [ensureGraph, primeSpeech, speakBrowser, stopTransport]
   );
 
   const stopSpeaking = useCallback(() => {
     tokenRef.current += 1;
     const wasSpeaking = speakingRef.current;
+    stopTransport();
     speakingRef.current = false;
     providerRef.current = 'none';
-    stopTransport();
     if (wasSpeaking) cbRef.current.onSpeakingEnd?.('stopped');
   }, [stopTransport]);
 

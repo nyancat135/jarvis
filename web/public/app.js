@@ -85,6 +85,11 @@ const state = {
   finalTranscript: '',
   recognitionActive: false,
   speechOn: true,
+  voicesChecked: false,
+  speechIssue: '',
+  speechIssueAction: '',
+  speakingNow: false,
+  lastSpeechText: '',
   health: null,
   online: true,
   leftOpen: typeof window !== 'undefined' ? window.innerWidth > 1020 : true,
@@ -98,6 +103,9 @@ const state = {
 let orb = null;
 let recognition = null;
 let speechState = null;
+let speechPrimed = false;
+let primingUtter = null;
+let speechToken = 0;
 let toastTimer = null;
 const els = {};
 
@@ -107,7 +115,7 @@ function collectEls() {
   const ids = [
     'linkChip', 'ttsChip', 'voiceBtn', 'voiceState', 'logToggle', 'statusToggle', 'infoBtn', 'clockTime', 'clockDate',
     'workspace', 'logPanel', 'statusPanel', 'logCount', 'clearLog', 'logList', 'greetingLine', 'channelLabel',
-    'orbBackdrop', 'orbShell', 'orbCanvas', 'statePill', 'stateLabel', 'stageCaption', 'actionBar', 'quickRow',
+    'orbBackdrop', 'orbShell', 'orbCanvas', 'statePill', 'stateLabel', 'voiceNote', 'stageCaption', 'actionBar', 'quickRow',
     'composer', 'micBtn', 'commandInput', 'sendBtn', 'voiceHint', 'voiceDot', 'voiceSupport', 'statBrain',
     'statVoice', 'statVoiceOut', 'setupBadge', 'brainNoteTitle', 'brainNoteText', 'installHelpBtn', 'footDot',
     'footSession', 'footLlm', 'footVersion', 'toast', 'infoLayer', 'infoScrim', 'infoClose', 'infoCloseBtn',
@@ -289,6 +297,7 @@ function setOrbState(next) {
   if (els.statePill) els.statePill.className = `state-pill is-${allowed}`;
   if (els.stateLabel) els.stateLabel.textContent = ORB_LABELS[allowed];
   renderCaption();
+  renderVoiceStatus();
   updateComposer();
 }
 
@@ -419,7 +428,7 @@ function updateVoiceUI() {
   const voiceReady = !!SpeechRecognitionCtor && window.isSecureContext;
 
   if (els.statVoice) els.statVoice.textContent = !SpeechRecognitionCtor ? 'Type only' : !window.isSecureContext ? 'Needs HTTPS' : 'Ready';
-  if (els.statVoiceOut) els.statVoiceOut.textContent = state.speechOn && speechSupported ? 'Browser' : 'Off';
+  if (els.statVoiceOut) els.statVoiceOut.textContent = state.speechOn ? (speechSupported ? 'Browser' : 'No voice') : 'Off';
   if (els.voiceDot) els.voiceDot.className = `hint-dot ${voiceReady ? 'is-ok' : 'is-off'}`;
   if (els.voiceSupport) els.voiceSupport.textContent = !SpeechRecognitionCtor ? 'Type-only browser' : !window.isSecureContext ? 'Voice needs HTTPS' : 'Voice ready';
   if (els.voiceHint) {
@@ -429,8 +438,10 @@ function updateVoiceUI() {
   }
 
   els.voiceBtn.classList.toggle('is-armed', state.speechOn);
+  els.voiceBtn.classList.toggle('is-off', !state.speechOn);
   els.voiceBtn.setAttribute('aria-pressed', String(state.speechOn));
-  els.voiceBtn.title = state.speechOn ? 'Spoken replies are on. Click to turn them off.' : 'Spoken replies are off. Click to turn them on.';
+  els.voiceBtn.setAttribute('aria-label', state.speechOn ? 'Turn spoken replies off' : 'Turn spoken replies on');
+  els.voiceBtn.title = state.speechOn ? 'Spoken replies are on. Tap to turn them off.' : 'Spoken replies are off. Tap to turn them on.';
   if (els.voiceState) els.voiceState.textContent = state.speechOn ? 'ON' : 'OFF';
 
   if (els.ttsChip) {
@@ -453,13 +464,16 @@ function updateVoiceUI() {
   els.infoVoiceIn?.classList.toggle('is-warn', !voiceIn);
   if (els.infoVoiceOutText) {
     els.infoVoiceOutText.textContent = !speechSupported
-      ? 'This browser has no speech voice. Replies stay on screen.'
+      ? 'This browser has no speech voice, so replies stay on screen. Open the site in Chrome or Edge, or enable text-to-speech on the device.'
       : state.speechOn
-        ? 'Spoken replies are on. JARVIS uses your browser voice. Click Voice to turn them off.'
-        : 'Spoken replies are off. Click Voice in the top bar to turn them on.';
+        ? state.voicesChecked && !state.voices.length
+          ? 'Spoken replies are on, but no speech voice was found yet. On Android open Settings, Accessibility, Text-to-speech and install an English voice. On Windows open Settings, Time and language, Speech and add an English voice. Then reload the page.'
+          : 'Spoken replies are on. JARVIS uses your browser voice. Tap the speaker button in the top bar to turn them off.'
+        : 'Spoken replies are off. Tap the speaker button in the top bar to turn them on.';
   }
   els.infoVoiceOutKv?.classList.toggle('is-warn', !speechSupported || !state.speechOn);
 
+  renderVoiceStatus();
   updateComposer();
 }
 
@@ -562,76 +576,426 @@ function showToast(message, tone = 'info') {
 }
 
 /* ── Speech output (browser voice) ───────────────────────────────────────── */
+function speechLang() {
+  const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || 'en-US').toLowerCase().replace('_', '-');
+  if (/^en-(gb|au|nz|ie|in|za)/.test(nav)) return 'en-GB';
+  if (/^en-/.test(nav) || nav === 'en') return 'en-US';
+  return 'en-US';
+}
+
 function loadVoices() {
   if (!speechSupported) return;
   try {
-    state.voices = window.speechSynthesis.getVoices() || [];
+    const list = window.speechSynthesis.getVoices() || [];
+    if (list.length) {
+      const changed = list.length !== state.voices.length || list.some((v, i) => v !== state.voices[i]);
+      state.voices = list;
+      if (changed) state.speechIssue = state.speechIssueAction === 'fix' ? '' : state.speechIssue;
+    }
   } catch {
-    state.voices = [];
+    // Ignore and keep the last list.
   }
+  renderVoiceStatus();
 }
 
 function pickVoice() {
   if (!state.voices.length) loadVoices();
-  const english = state.voices.filter((v) => /^en[-_]/i.test(v.lang || ''));
-  const preferences = [/daniel/i, /google uk english male/i, /ryan/i, /george/i, /guy/i, /thomas/i, /oliver/i, /arthur/i, /male/i, /en[-_]GB/i, /en[-_]US/i];
+  const voices = state.voices || [];
+  if (!voices.length) return null;
+  const target = speechLang().toLowerCase();
+  const langOf = (v) => String(v.lang || '').toLowerCase().replace('_', '-');
+  const exact = voices.filter((v) => langOf(v) === target);
+  const english = voices.filter((v) => /^en(?:-|$)/.test(langOf(v)));
+  const pool = exact.length ? exact : english;
+  if (!pool.length) return null;
+  const preferences = [/daniel/i, /google uk english male/i, /ryan/i, /george/i, /guy/i, /david/i, /mark/i, /thomas/i, /oliver/i, /arthur/i, /male/i, /google us english/i, /google uk english/i, /natural/i];
   for (const re of preferences) {
-    const hit = english.find((v) => re.test(v.name || '') || re.test(v.lang || ''));
+    const hit = pool.find((v) => re.test(v.name || ''));
     if (hit) return hit;
   }
-  return english[0] || state.voices[0] || null;
+  return pool[0] || null;
 }
 
-function stopSpeaking() {
-  if (speechState) {
-    const current = speechState;
-    speechState = null;
-    current.finish();
+function initSpeech() {
+  state.voicesChecked = false;
+  if (!speechSupported) {
+    state.voicesChecked = true;
+    renderVoiceStatus();
+    return;
   }
+  loadVoices();
+  const synth = window.speechSynthesis;
   try {
-    if (speechSupported) window.speechSynthesis.cancel();
+    synth.addEventListener?.('voiceschanged', loadVoices);
   } catch {
     // Ignore.
   }
+  try {
+    synth.onvoiceschanged = loadVoices;
+  } catch {
+    // Ignore.
+  }
+  // Some Android and Windows browsers fill the voice list late without an event.
+  [300, 1000, 2500, 5000].forEach((ms) => setTimeout(loadVoices, ms));
+  setTimeout(() => {
+    if (!state.voices.length) loadVoices();
+    state.voicesChecked = true;
+    renderVoiceStatus();
+  }, 3600);
+}
+
+/** Android Chrome unlocks speech on a user tap. Speak a silent line inside the gesture. */
+function primeSpeech(force = false) {
+  if (!speechSupported || (!state.speechOn && !force)) return;
+  if (speechPrimed || speechState) return;
+  speechPrimed = true;
+  try {
+    const synth = window.speechSynthesis;
+    const utter = new SpeechSynthesisUtterance(' ');
+    utter.volume = 0;
+    const voice = pickVoice();
+    if (voice) utter.voice = voice;
+    utter.lang = voice?.lang || speechLang();
+    const clear = () => {
+      if (primingUtter === utter) primingUtter = null;
+    };
+    utter.onend = clear;
+    utter.onerror = clear;
+    primingUtter = utter;
+    try {
+      if (synth.paused) synth.resume();
+    } catch {
+      // Ignore.
+    }
+    synth.speak(utter);
+  } catch {
+    primingUtter = null;
+    speechPrimed = false;
+  }
+}
+
+function chunkSpeech(text) {
+  const max = 190;
+  const sentences = String(text).replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]+["')]*|[^.!?…]+$/g) || [String(text)];
+  const chunks = [];
+  let current = '';
+  for (const rawSentence of sentences) {
+    let piece = rawSentence.trim();
+    if (!piece) continue;
+    if ((`${current} ${piece}`).trim().length <= max) {
+      current = (`${current} ${piece}`).trim();
+      continue;
+    }
+    if (current) chunks.push(current);
+    while (piece.length > max) {
+      let cut = piece.lastIndexOf(' ', max);
+      if (cut < 60) cut = max;
+      chunks.push(piece.slice(0, cut).trim());
+      piece = piece.slice(cut).trim();
+    }
+    current = piece;
+  }
+  if (current) chunks.push(current);
+  return chunks.length ? chunks : [String(text).slice(0, max)];
+}
+
+function reportSpeechError(code) {
+  const hasVoice = state.voices.length > 0;
+  let message;
+  let action = 'retry';
+  if (!hasVoice) {
+    message = 'No speech voice found. Check device text-to-speech settings, then tap here.';
+    action = 'fix';
+  } else if (code === 'not-allowed') {
+    message = 'The browser blocked the voice. Tap here to try again.';
+  } else if (code === 'audio-busy' || code === 'audio-hardware') {
+    message = 'The audio device is busy. Check the volume, then tap here to try again.';
+  } else if (code === 'voice-unavailable' || code === 'language-unavailable') {
+    message = 'The selected voice is not available. Tap here to retry with the default voice.';
+  } else if (code === 'no-start' || code === 'synthesis-unavailable' || code === 'synthesis-failed' || code === 'network') {
+    message = 'Voice did not start. Check the media volume, then tap here to try again.';
+  } else {
+    message = 'Voice failed to start. Check the volume, then tap here to try again.';
+  }
+  state.speechIssue = message;
+  state.speechIssueAction = action;
+  state.speechIssueCode = code;
+  renderVoiceStatus();
+}
+
+function renderVoiceStatus() {
+  const note = els.voiceNote;
+  if (!note) return;
+  let text = '';
+  let tone = '';
+  let action = '';
+  if (!speechSupported) {
+    text = 'This browser has no speech voice. Open the site in Chrome or Edge.';
+    tone = 'is-error';
+    action = 'fix';
+  } else if (!state.speechOn) {
+    text = 'Voice replies are off. Tap the speaker button to turn them on.';
+    tone = 'is-off';
+    action = 'enable';
+  } else if (state.orbState === 'speaking' || state.speakingNow) {
+    text = 'Speaking…';
+    tone = 'is-speaking';
+  } else if (state.speechIssue) {
+    text = state.speechIssue;
+    tone = 'is-error';
+    action = state.speechIssueAction || 'retry';
+  } else if (state.voicesChecked && !state.voices.length) {
+    text = 'No speech voice found. Check device text-to-speech settings, or use Chrome.';
+    tone = 'is-warn';
+    action = 'fix';
+  }
+  if (!text) {
+    note.hidden = true;
+    note.textContent = '';
+    note.dataset.action = '';
+    return;
+  }
+  note.hidden = false;
+  note.className = `voice-note ${tone}`;
+  note.textContent = text;
+  note.dataset.action = action;
+  note.setAttribute('aria-label', text);
+}
+
+function handleVoiceNoteClick() {
+  const action = els.voiceNote?.dataset.action || '';
+  if (action === 'enable') {
+    setSpeechOn(true, { announce: true });
+    return;
+  }
+  if (action === 'retry' && state.lastSpeechText) {
+    state.speechIssue = '';
+    state.speechIssueAction = '';
+    speak(state.lastSpeechText);
+    return;
+  }
+  showToast(
+    !speechSupported
+      ? 'This browser has no speech voice. Open the site in Chrome or Edge.'
+      : 'No speech voice was found. On Android open Settings, Accessibility, Text-to-speech and install an English voice. On Windows open Settings, Time and language, Speech and add an English voice. Then reload the page.',
+    'warn',
+  );
+}
+
+function clearSpeechForNewReply() {
+  const synth = window.speechSynthesis;
+  let hadRealSpeech = false;
+  if (speechState) {
+    const current = speechState;
+    speechState = null;
+    hadRealSpeech = true;
+    try {
+      current.finish();
+    } catch {
+      // Ignore.
+    }
+    try {
+      synth.cancel();
+    } catch {
+      // Ignore.
+    }
+  } else if (!primingUtter) {
+    try {
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        hadRealSpeech = true;
+      }
+    } catch {
+      // Ignore.
+    }
+  }
+  return hadRealSpeech;
+}
+
+function stopSpeaking() {
+  speechToken += 1;
+  if (speechState) {
+    const current = speechState;
+    speechState = null;
+    try {
+      current.finish();
+    } catch {
+      // Ignore.
+    }
+    try {
+      if (speechSupported) window.speechSynthesis.cancel();
+    } catch {
+      // Ignore.
+    }
+  }
+  state.speakingNow = false;
   if (state.orbState === 'speaking') setOrbState(state.listening ? 'listening' : 'idle');
+  renderVoiceStatus();
+}
+
+function setSpeechOn(on, { announce = false } = {}) {
+  state.speechOn = !!on;
+  safeSet(STORAGE_VOICE, state.speechOn ? 'on' : 'off');
+  state.speechIssue = '';
+  state.speechIssueAction = '';
+  if (!state.speechOn) {
+    stopSpeaking();
+  } else {
+    speechPrimed = false;
+    loadVoices();
+    // Called from a tap, so priming and the confirmation line are allowed to start.
+    primeSpeech(true);
+  }
+  updateVoiceUI();
+  renderVoiceStatus();
+  if (announce) showToast(state.speechOn ? 'Spoken replies are on, sir.' : 'Spoken replies are off, sir.', state.speechOn ? 'ok' : 'info');
+  if (state.speechOn && announce) speak('Spoken replies are on, sir.');
 }
 
 function speak(text) {
-  if (!state.speechOn || !speechSupported || !text) {
-    if (state.orbState === 'speaking') setOrbState('idle');
-    return;
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return false;
+  state.lastSpeechText = clean;
+  if (!speechSupported) {
+    state.speechIssue = 'This browser has no speech voice. Open the site in Chrome or Edge.';
+    state.speechIssueAction = 'fix';
+    if (state.orbState === 'speaking' || state.orbState === 'thinking') setOrbState(state.listening ? 'listening' : 'idle');
+    renderVoiceStatus();
+    return false;
   }
-  stopSpeaking();
-  try {
-    const utter = new SpeechSynthesisUtterance(text);
-    const voice = pickVoice();
-    if (voice) utter.voice = voice;
-    utter.lang = voice?.lang || 'en-GB';
-    utter.rate = 1.0;
-    utter.pitch = 0.9;
-    utter.volume = 1;
+  if (!state.speechOn) {
+    if (state.orbState === 'speaking' || state.orbState === 'thinking') setOrbState(state.listening ? 'listening' : 'idle');
+    renderVoiceStatus();
+    return false;
+  }
+  const synth = window.speechSynthesis;
+  loadVoices();
+  if (!state.voices.length) loadVoices();
+  state.speechIssue = '';
+  state.speechIssueAction = '';
+  state.speechIssueCode = '';
+  const hadRealSpeech = clearSpeechForNewReply();
+  const token = (speechToken += 1);
+  let finished = false;
+  let started = false;
+  let safetyTimer = null;
+  let noStartTimer = null;
+  let retryTimer = null;
 
-    let done = false;
-    let watchdog = null;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      clearTimeout(watchdog);
-      if (speechState && speechState.utterance === utter) speechState = null;
-      if (state.orbState === 'speaking') setOrbState(state.listening ? 'listening' : 'idle');
-    };
+  const clearTimers = () => {
+    clearTimeout(safetyTimer);
+    clearTimeout(noStartTimer);
+    clearTimeout(retryTimer);
+  };
+  const finish = () => {
+    if (finished || token !== speechToken) return;
+    finished = true;
+    clearTimers();
+    if (speechState?.token === token) speechState = null;
+    state.speakingNow = false;
+    if (state.orbState === 'speaking') setOrbState(state.listening ? 'listening' : 'idle');
+    renderVoiceStatus();
+  };
+  const fail = (code) => {
+    if (finished || token !== speechToken) return;
+    finished = true;
+    clearTimers();
+    if (speechState?.token === token) speechState = null;
+    state.speakingNow = false;
+    if (state.orbState === 'speaking') setOrbState(state.listening ? 'listening' : 'idle');
+    reportSpeechError(code || 'unknown');
+  };
+  speechState = { token, finish };
+  const chunks = chunkSpeech(clean);
+
+  const speakChunk = (index, defaultVoiceOnly) => {
+    if (finished || token !== speechToken) return;
+    if (index >= chunks.length) {
+      finish();
+      return;
+    }
+    const voice = defaultVoiceOnly ? null : pickVoice();
+    let utter;
+    try {
+      utter = new SpeechSynthesisUtterance(chunks[index]);
+    } catch {
+      fail('synthesis-unavailable');
+      return;
+    }
+    if (voice) utter.voice = voice;
+    utter.lang = voice?.lang || speechLang();
+    utter.rate = 1.0;
+    utter.pitch = 0.95;
+    utter.volume = 1;
     utter.onstart = () => {
-      if (!state.listening && state.orbState !== 'speaking') setOrbState('speaking');
+      if (finished || token !== speechToken) return;
+      if (!started) {
+        started = true;
+        clearTimeout(noStartTimer);
+        state.speakingNow = true;
+        state.speechIssue = '';
+        state.speechIssueAction = '';
+        if (!state.listening && state.orbState !== 'speaking') setOrbState('speaking');
+        renderVoiceStatus();
+      }
     };
-    utter.onend = finish;
-    utter.onerror = finish;
-    speechState = { finish, utterance: utter };
-    window.speechSynthesis.speak(utter);
-    setOrbState('speaking');
-    watchdog = setTimeout(finish, Math.min(120000, 9000 + text.length * 110));
-  } catch {
-    setOrbState('idle');
+    utter.onend = () => {
+      if (finished || token !== speechToken) return;
+      speakChunk(index + 1, defaultVoiceOnly);
+    };
+    utter.onerror = (event) => {
+      if (finished || token !== speechToken) return;
+      const code = String(event?.error || 'unknown');
+      if (code === 'canceled' || code === 'interrupted') {
+        if (started) finish();
+        else fail('interrupted');
+        return;
+      }
+      if (!defaultVoiceOnly && voice && (code === 'voice-unavailable' || code === 'language-unavailable')) {
+        // Retry once without forcing a voice, so the browser picks its own default.
+        try {
+          synth.cancel();
+        } catch {
+          // Ignore.
+        }
+        retryTimer = setTimeout(() => speakChunk(index, true), 60);
+        return;
+      }
+      fail(code);
+    };
+    if (!started) {
+      clearTimeout(noStartTimer);
+      noStartTimer = setTimeout(() => {
+        if (finished || token !== speechToken || started) return;
+        try {
+          if (synth.paused) synth.resume();
+        } catch {
+          // Ignore.
+        }
+        noStartTimer = setTimeout(() => {
+          if (!finished && token === speechToken && !started) fail('no-start');
+        }, 1500);
+      }, 1600);
+    }
+    try {
+      if (synth.paused) synth.resume();
+      synth.speak(utter);
+    } catch {
+      fail('synthesis-unavailable');
+    }
+  };
+
+  setOrbState('speaking');
+  state.speakingNow = true;
+  renderVoiceStatus();
+  safetyTimer = setTimeout(finish, Math.min(180000, 14000 + clean.length * 130));
+  if (hadRealSpeech) {
+    // Give the engine a moment after cancel() so the new line is not dropped.
+    retryTimer = setTimeout(() => speakChunk(0, false), 90);
+  } else {
+    speakChunk(0, false);
   }
+  return true;
 }
 
 /* ── Speech input (browser microphone) ───────────────────────────────────── */
@@ -1235,8 +1599,9 @@ async function sendMessage(raw, source = 'text') {
     appendMessage(reply);
     if (outcome.toast) showToast(outcome.toast, 'ok');
     renderMusic();
-    if (state.speechOn) speak(reply.content);
-    else setOrbState('idle');
+    if (state.speechOn) {
+      if (!speak(reply.content)) setOrbState('idle');
+    } else setOrbState('idle');
     return;
   }
 
@@ -1310,8 +1675,9 @@ async function sendMessage(raw, source = 'text') {
       state.lastAction = null;
       renderActionBar();
     }
-    if (state.speechOn) speak(reply.content);
-    else setOrbState('idle');
+    if (state.speechOn) {
+      if (!speak(reply.content)) setOrbState('idle');
+    } else setOrbState('idle');
   } catch (error) {
     state.online = false;
     state.busy = false;
@@ -1403,12 +1769,15 @@ function bindEvents() {
   els.orbShell?.addEventListener('click', toggleVoiceInput);
 
   els.voiceBtn?.addEventListener('click', () => {
-    state.speechOn = !state.speechOn;
-    safeSet(STORAGE_VOICE, state.speechOn ? 'on' : 'off');
-    if (!state.speechOn) stopSpeaking();
-    updateVoiceUI();
-    showToast(state.speechOn ? 'Spoken replies are on, sir.' : 'Spoken replies are off, sir.', state.speechOn ? 'ok' : 'info');
+    setSpeechOn(!state.speechOn, { announce: true });
   });
+  els.voiceNote?.addEventListener('click', handleVoiceNoteClick);
+
+  // Unlock browser speech on the first tap or key press (Android Chrome needs this).
+  document.addEventListener('pointerdown', () => primeSpeech(), { capture: true, passive: true });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') primeSpeech();
+  }, { capture: true });
 
   els.logToggle?.addEventListener('click', () => {
     state.leftOpen = !state.leftOpen;
@@ -1479,14 +1848,7 @@ function init() {
   state.lastAction = lastStored?.action || null;
 
   if (els.orbCanvas) orb = createOrb(els.orbCanvas);
-  if (speechSupported) {
-    loadVoices();
-    try {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    } catch {
-      // Ignore.
-    }
-  }
+  initSpeech();
 
   els.greetingLine.textContent = `${timeGreeting()}, SIR`.toUpperCase();
   bindEvents();

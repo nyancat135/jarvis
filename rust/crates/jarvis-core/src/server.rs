@@ -25,6 +25,7 @@ use crate::activity::log_activity;
 use crate::apps::{get_scan_info, initialize_app_index, launch_app, close_app, rescan_apps};
 use crate::assistant::process_message;
 use crate::email::{email_status, test_email_connection};
+use crate::local_tts::LocalTts;
 use crate::settings::{
     get_full_settings, get_redacted_settings, resolve_llm_config, update_settings,
 };
@@ -42,6 +43,7 @@ static HUD: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../../hud");
 pub struct AppServices {
     ctx: Ctx,
     tts: Arc<TtsManager>,
+    local_tts: Arc<LocalTts>,
     voice: Arc<VoiceService>,
     started: Instant,
     clients: AtomicUsize,
@@ -50,10 +52,12 @@ pub struct AppServices {
 impl AppServices {
     pub fn new(ctx: Ctx) -> Arc<AppServices> {
         let tts = TtsManager::new(&ctx);
+        let local_tts = Arc::new(LocalTts::new());
         let voice = VoiceService::new(&ctx);
         Arc::new(AppServices {
             ctx,
             tts,
+            local_tts,
             voice,
             started: Instant::now(),
             clients: AtomicUsize::new(0),
@@ -70,6 +74,10 @@ impl AppServices {
 
     pub fn tts(&self) -> Arc<TtsManager> {
         self.tts.clone()
+    }
+
+    pub fn local_tts(&self) -> Arc<LocalTts> {
+        self.local_tts.clone()
     }
 
     fn client_count(&self) -> usize {
@@ -115,6 +123,7 @@ impl AppServices {
                 "streaming": true,
                 "keySource": tts["keySource"],
             },
+            "localTts": self.local_tts.status(),
             "voice": self.voice.status(),
             "llm": {
                 "provider": llm.provider,
@@ -152,6 +161,8 @@ impl AppServices {
             .route("/api/tts/speak", post(tts_speak))
             .route("/api/tts/stream/{id}", get(tts_stream))
             .route("/api/tts/session/{id}", get(tts_session).delete(tts_cancel))
+            .route("/api/tts/local-speak", post(local_tts_speak))
+            .route("/api/tts/local-stop", post(local_tts_stop))
             .route("/api/voice/status", get(voice_status))
             .route("/api/voice/ptt", post(voice_ptt))
             .route("/api/voice/toggle", post(voice_toggle))
@@ -616,6 +627,42 @@ async fn tts_session(State(state): State<Arc<AppServices>>, Path(id): Path<Strin
 async fn tts_cancel(State(state): State<Arc<AppServices>>, Path(id): Path<String>) -> Response {
     state.tts.cancel_session(&id);
     StatusCode::NO_CONTENT.into_response()
+}
+
+/* ── Local system voice output (Windows SAPI fallback) ───────────────────── */
+
+async fn local_tts_speak(State(state): State<Arc<AppServices>>, Json(body): Json<Value>) -> Response {
+    let text = body.get("text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let lang = body.get("lang").and_then(|v| v.as_str()).unwrap_or("en-US").to_string();
+    let tts = state.local_tts.clone();
+    if !LocalTts::available() {
+        return (
+            StatusCode::NOT_IMPLEMENTED,
+            Json(json!({
+                "ok": false,
+                "error": "The system voice is only available in the Windows desktop app.",
+                "code": "unsupported"
+            })),
+        )
+            .into_response();
+    }
+    match tokio::task::spawn_blocking(move || tts.speak(&text, &lang)).await {
+        Ok(Ok(value)) => ok_json(value),
+        Ok(Err(error)) => {
+            let status = StatusCode::from_u16(error.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+            (status, Json(json!({ "ok": false, "error": error.error, "code": error.code }))).into_response()
+        }
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "ok": false, "error": "The system voice task failed.", "code": "local_tts_failed" })),
+        )
+            .into_response(),
+    }
+}
+
+async fn local_tts_stop(State(state): State<Arc<AppServices>>) -> Response {
+    let stopped = state.local_tts.stop();
+    ok_json(json!({ "ok": true, "stopped": stopped }))
 }
 
 /* ── Local voice input ───────────────────────────────────────────────────── */

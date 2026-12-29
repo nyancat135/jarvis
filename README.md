@@ -32,6 +32,8 @@ A built-in router handles everyday commands with no model and no key. Connect an
 
 Replies are spoken through Fish Audio's streaming voice while the arc reactor pulses with the live audio. Add a Fish Audio key in **Settings → Voice & Wake**, or set `FISH_API_KEY` in `.env`, and J.A.R.V.I.S. speaks in the configured voice. With no key it falls back to your browser's voice, so it never has to be silent.
 
+Speech output matches the device language (en-US or en-GB) and waits for the browser voice list when it arrives late. On Android Chrome the voice unlocks on the first tap of the mic, the send button or a command chip, so a reply that comes back after the server call still speaks. The **Speak** button on the top bar shows ON or OFF: voice replies are on by default, and one tap turns them off or on again. While a reply is spoken, a short **Speaking…** line appears under the orb. If the browser has no speech voice, one line shows the fix. In the Windows desktop app, when Fish Audio is not configured and the WebView has no browser voice, the reply is spoken with the installed Windows system voice on the default audio device.
+
 Start talking while J.A.R.V.I.S. is speaking and it stops at once to listen.
 
 ## Music on the HUD
@@ -55,7 +57,7 @@ The Android edition is a native Kotlin app with the same HUD, the arc-reactor or
 
 The web edition runs at <https://jarvis-web-henizn.freebuff.site>. It has the same Stark Industries diagnostic HUD, command log and spoken replies, and it opens as an app in its own window. Open it in Chrome or Edge on a Windows PC, or Chrome on Android, then use the browser menu to install it. Nothing is downloaded or installed on the PC.
 
-- **Chat and voice.** Type a command, or tap the mic and talk. Spoken replies use the browser voice. Voice input works best in Chrome and Edge, needs an https address, and asks for microphone permission the first time.
+- **Chat and voice.** Type a command, or tap the mic and talk. Spoken replies use the browser voice and are on by default. Tap **Speak** on the top bar to turn them off or on. While a reply is spoken, a short **Speaking…** line appears under the orb. If the device has no speech voice, the app shows one line with the fix. Voice input works best in Chrome and Edge, needs an https address, and asks for microphone permission the first time.
 - **Google search.** Ask "search for ..." or "open youtube" and the results open in a new tab, with a link card in the app.
 - **Music in the page.** Tap **Play demo** on the Now Playing panel. A player bar shows the track, artist, equalizer and progress line. The same music commands control audio in the page. The browser cannot see or control music in other apps.
 - **Built-in brain.** Chat, Google search, the time and simple questions work with no key. For open-ended answers, add `OPENAI_API_KEY` in Freebuff under **Sites, then Secrets**. The key stays on the server and never reaches the page.
