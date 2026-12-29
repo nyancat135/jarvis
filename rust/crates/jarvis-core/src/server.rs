@@ -172,6 +172,8 @@ impl AppServices {
             .route("/api/setup/fix", post(setup_fix))
             .route("/api/tools", get(get_tools))
             .route("/api/tools/{name}", post(tool_call))
+            .route("/api/media", get(media_status))
+            .route("/api/media/control", post(media_control))
             .route("/api/screenshots/{*path}", get(screenshot_file))
             .route("/ws", get(ws_feed))
             .route("/voice", get(ws_voice))
@@ -885,6 +887,17 @@ async fn email_test(State(state): State<Arc<AppServices>>, Json(body): Json<Valu
         Ok(result) => ok_json(result),
         Err(error) => ApiError::internal(error).into_response(),
     }
+}
+
+/* ── Music / media ───────────────────────────────────────────────────────── */
+
+async fn media_status() -> Response {
+    ok_json(crate::media::status().await)
+}
+
+async fn media_control(Json(body): Json<Value>) -> Response {
+    let action = body.get("action").and_then(|v| v.as_str()).unwrap_or("status");
+    ok_json(crate::media::control(action).await)
 }
 
 /* ── Generic REST access to every local tool ─────────────────────────────── */

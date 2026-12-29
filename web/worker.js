@@ -5,7 +5,7 @@
  * site secret, open-ended answers use OpenAI. The key never goes to the page.
  */
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -42,9 +42,10 @@ export function healthPayload(cfg) {
       model: cfg.hasKey ? cfg.model : null,
       secretsPath: 'Freebuff > Sites > Secrets',
     },
-    voice: { input: 'browser', output: 'browser' },
+    voice: { input: 'browser', output: 'browser', spoken: 'browser' },
     search: 'google',
-    desktopOnly: ['apps', 'files', 'system', 'gmail'],
+    media: { scope: 'page', nowPlaying: 'page-audio', otherApps: false },
+    desktopOnly: ['apps', 'files', 'system', 'gmail', 'other-app-music'],
   };
 }
 
@@ -237,6 +238,38 @@ export function desktopOnlyReply(raw) {
   return null;
 }
 
+const MEDIA_NONE_REPLY = 'Nothing is playing, sir. The browser cannot see or control music in other apps.';
+
+const MEDIA_INTENTS = [
+  ['play_demo', /^(?:play|start|put on)\s+(?:the\s+|a\s+|some\s+)?(?:demo|demo track|demo song|test track|test song|music demo)$|^demo(?: track)?$/],
+  ['status', /^(?:what(?:'s| is|s)?\s+(?:playing|this song|the song|the music|on)|what song is this|now playing|current song|current track|which song is (?:this|playing)|what are you playing|what music is (?:this|playing))$/],
+  ['next', /^(?:skip|next)(?:\s+(?:this|the))?(?:\s+(?:song|track|one|music))?$|^skip it$/],
+  ['previous', /^(?:previous|prev|back)(?:\s+(?:song|track|one))?$|^last song$|^go back a (?:song|track)$/],
+  ['pause', /^pause(?:\s+(?:the\s+|this\s+)?(?:music|song|track|audio|it|playback))?$/],
+  ['stop', /^stop(?:\s+(?:the\s+|this\s+)?(?:music|song|track|audio|playback|it))?$/],
+  ['play', /^(?:resume|unpause|continue)(?:\s+(?:the\s+|this\s+)?(?:music|song|track|audio|it|playback))?$|^play(?:\s+(?:the\s+|this\s+)?(?:music|song|track|audio|playback))?$/],
+];
+
+export function detectMediaIntent(raw) {
+  let text = String(raw || '')
+    .replace(/[\u2019]/g, "'")
+    .replace(/[^\w\s'?]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  text = text
+    .replace(/^(?:hey\s+|ok\s+)?jarvis[\s,]+/i, '')
+    .replace(/[?.!]+$/g, '')
+    .replace(/\bplease\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return null;
+  for (const [intent, pattern] of MEDIA_INTENTS) {
+    if (pattern.test(text)) return intent;
+  }
+  return null;
+}
+
 const JOKES = [
   'I told the server a joke about recursion, sir. It is still telling itself.',
   'Why did the browser go to therapy? It had too many open tabs.',
@@ -325,6 +358,7 @@ export function buildSystemPrompt(clock) {
     'Be concise, warm, precise, and lightly amusing. Never ramble. Never repeat the user\'s request back to them.',
     'You are the web version of JARVIS. You can answer questions, chat, open Google search results, and open websites in a new browser tab. The app opens links for search and website requests.',
     "You cannot open apps on the user's PC, read files on their PC, control their PC, or read their Gmail. If the user asks for one of those, say in one short sentence that it needs the desktop app. Never pretend you did it.",
+    'You cannot see or control music in other apps from the browser, and you cannot start music yourself. If the user asks about music in other apps, say in one short sentence that the browser cannot see or control other apps music.',
     `Current local time for the user: ${clock.time}, ${clock.date}.`,
   ].join('\n');
 }
@@ -441,6 +475,11 @@ export async function respondToChat(message, body, cfg, now = new Date()) {
     return reply(`Opening ${openRequest.label} in a new tab, sir.`, 'builtin', {
       action: { type: 'open', url: openRequest.url, label: openRequest.label },
     });
+  }
+
+  const mediaIntent = detectMediaIntent(clean);
+  if (mediaIntent) {
+    return reply(MEDIA_NONE_REPLY, 'builtin', { hint: 'media' });
   }
 
   const deskOnly = desktopOnlyReply(clean);

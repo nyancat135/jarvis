@@ -32,6 +32,11 @@ const ICONS = {
   key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
   smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  'skip-back': '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/>',
+  'skip-forward': '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>',
 };
 
 function icon(name, size = 16, className = '') {
@@ -59,13 +64,15 @@ const speechSupported = 'speechSynthesis' in window && typeof SpeechSynthesisUtt
 const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
 const QUICK_COMMANDS = [
-  { label: 'What can you do?', command: 'What can you do?', title: 'See what works in the browser' },
+  { label: "What's playing?", command: "What's playing?", title: 'Ask what music is playing in this page' },
+  { label: 'Play demo', command: 'Play demo track', title: 'Play a short demo song in this page' },
+  { label: 'Skip track', command: 'Skip', title: 'Skip to the next demo track' },
+  { label: 'Pause music', command: 'Pause music', title: 'Pause the music in this page' },
   { label: 'Search Google', command: 'Search Google for today top news', title: 'Open Google results for today top news' },
-  { label: 'Open YouTube', command: 'Open YouTube', title: 'Open YouTube in a new tab' },
   { label: 'Tell me a joke', command: 'Tell me a joke', title: 'Ask for a quick joke' },
 ];
 
-const ORB_LABELS = { idle: 'Standby', listening: 'Listening', thinking: 'Processing', speaking: 'Speaking' };
+const ORB_LABELS = { idle: 'System online', listening: 'Listening', thinking: 'Processing', speaking: 'Speaking' };
 const sessionStart = Date.now();
 
 const state = {
@@ -106,6 +113,11 @@ function collectEls() {
     'footSession', 'footLlm', 'footVersion', 'toast', 'infoLayer', 'infoScrim', 'infoClose', 'infoCloseBtn',
     'infoBrain', 'infoBrainText', 'infoVoiceIn', 'infoVoiceInText', 'infoVoiceOutKv', 'infoVoiceOutText',
     'infoInstallBtn', 'infoInstallState',
+    'musicPanel', 'musicEq', 'musicActive', 'musicIdle', 'musicTitle', 'musicArtist', 'musicPrev', 'musicPlay',
+    'musicNext', 'musicStop', 'musicDemo', 'musicProgress', 'musicElapsed', 'musicDuration',
+    'gaugeState', 'gaugePct', 'gaugeArc', 'gaugeTicks', 'suitIntegrity', 'gpuRack', 'netDown', 'netUp',
+    'netDownVal', 'netUpVal', 'netMem', 'arcPower', 'arcBar', 'thermal', 'thermalBar', 'binState',
+    'stripNetTag', 'placeHost', 'placeApps',
   ];
   for (const id of ids) els[id] = $(id);
 }
@@ -374,6 +386,10 @@ function updateLinkChip() {
   els.linkChip.innerHTML = `${icon(online ? 'wifi' : 'wifi-off', 12)}<span class="chip-long">${online ? 'Web core online' : 'Web core offline'}</span><span class="chip-short">${online ? 'Online' : 'Offline'}</span>`;
   if (els.footDot) els.footDot.className = `telemetry-dot${online ? '' : ' is-warn'}`;
   if (els.channelLabel) els.channelLabel.textContent = online ? 'Secure web channel' : 'Web core offline';
+  if (els.stripNetTag) {
+    els.stripNetTag.textContent = online ? 'LINKED' : 'OFFLINE';
+    els.stripNetTag.classList.toggle('is-offline', !online);
+  }
 }
 
 function renderHealth() {
@@ -791,6 +807,399 @@ function handleAction(action) {
   }
 }
 
+/* ── Page music player ───────────────────────────────────────────────────── */
+const DEMO_TRACKS = [
+  { title: 'Arc Reactor Theme', artist: 'Stark Demo · This page', root: 220, step: 0.4, pattern: [0, 3, 7, 12, 10, 7, 3, 7] },
+  { title: 'Mark VII Sequence', artist: 'Stark Demo · This page', root: 174.6, step: 0.34, pattern: [0, 5, 7, 12, 15, 12, 7, 5] },
+  { title: 'Malibu Night Drive', artist: 'Stark Demo · This page', root: 196, step: 0.44, pattern: [0, 4, 7, 11, 14, 11, 7, 4] },
+];
+const MEDIA_NONE_REPLY = 'Nothing is playing, sir. The browser cannot see or control music in other apps.';
+const media = { demoEl: null, demoUrl: '', variant: 0, lastEl: null };
+
+const MEDIA_INTENTS = [
+  ['play_demo', /^(?:play|start|put on)\s+(?:the\s+|a\s+|some\s+)?(?:demo|demo track|demo song|test track|test song|music demo)$|^demo(?: track)?$/],
+  ['status', /^(?:what(?:'s| is|s)?\s+(?:playing|this song|the song|the music|on)|what song is this|now playing|current song|current track|which song is (?:this|playing)|what are you playing|what music is (?:this|playing))$/],
+  ['next', /^(?:skip|next)(?:\s+(?:this|the))?(?:\s+(?:song|track|one|music))?$|^skip it$/],
+  ['previous', /^(?:previous|prev|back)(?:\s+(?:song|track|one))?$|^last song$|^go back a (?:song|track)$/],
+  ['pause', /^pause(?:\s+(?:the\s+|this\s+)?(?:music|song|track|audio|it|playback))?$/],
+  ['stop', /^stop(?:\s+(?:the\s+|this\s+)?(?:music|song|track|audio|playback|it))?$/],
+  ['play', /^(?:resume|unpause|continue)(?:\s+(?:the\s+|this\s+)?(?:music|song|track|audio|it|playback))?$|^play(?:\s+(?:the\s+|this\s+)?(?:music|song|track|audio|playback))?$/],
+];
+
+function detectMediaIntent(raw) {
+  let text = String(raw || '')
+    .toLowerCase()
+    .replace(/[\u2019]/g, "'")
+    .replace(/[^\w\s'?]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  text = text
+    .replace(/^(?:hey\s+|ok\s+)?jarvis[\s,]+/i, '')
+    .replace(/[?.!]+$/g, '')
+    .replace(/\bplease\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return null;
+  for (const [intent, pattern] of MEDIA_INTENTS) {
+    if (pattern.test(text)) return intent;
+  }
+  return null;
+}
+
+function makeDemoWav(track) {
+  const rate = 22050;
+  const passLen = track.step * track.pattern.length;
+  const total = passLen * 2;
+  const samples = Math.floor(rate * total);
+  const buffer = new ArrayBuffer(44 + samples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i += 1) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + samples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, samples * 2, true);
+  for (let i = 0; i < samples; i += 1) {
+    const t = i / rate;
+    const pass = Math.floor(t / passLen);
+    const local = t - pass * passLen;
+    const noteIdx = Math.min(track.pattern.length - 1, Math.floor(local / track.step));
+    const inNote = local - noteIdx * track.step;
+    const semi = track.pattern[noteIdx] + (pass === 1 && noteIdx % 2 === 1 ? 12 : 0);
+    const freq = track.root * Math.pow(2, semi / 12);
+    const env = Math.min(1, inNote / 0.015) * Math.exp(-inNote * 3.4);
+    const bassEnv = Math.min(1, inNote / 0.03) * Math.exp(-inNote * 2.2);
+    const lead = (0.56 * Math.sin(2 * Math.PI * freq * t) + 0.18 * Math.sin(2 * Math.PI * freq * 2 * t)) * env;
+    const bass = 0.22 * bassEnv * Math.sin(2 * Math.PI * (track.root / 2) * t);
+    const fade = Math.min(1, t / 0.08, (total - t) / 0.12);
+    const val = Math.max(-1, Math.min(1, (lead + bass) * 0.62 * fade));
+    view.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(val * 32767))), true);
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function activePageAudio() {
+  const candidates = [];
+  if (media.demoEl) candidates.push(media.demoEl);
+  document.querySelectorAll('audio, video').forEach((el) => {
+    if (el !== media.demoEl) candidates.push(el);
+  });
+  if (!candidates.length) return null;
+  const playing = candidates.find((el) => !el.paused && !el.ended);
+  if (playing) {
+    media.lastEl = playing;
+    return playing;
+  }
+  const last = media.lastEl;
+  if (last && candidates.includes(last) && last.currentTime > 0.05 && !last.ended) return last;
+  return null;
+}
+
+function pageTrackInfo(el) {
+  if (!el) return null;
+  const isDemo = el === media.demoEl;
+  const demo = isDemo ? DEMO_TRACKS[media.variant] : null;
+  const durationMs = Number.isFinite(el.duration) && el.duration > 0 ? el.duration * 1000 : 0;
+  return {
+    active: true,
+    playing: !el.paused && !el.ended,
+    title: el.dataset.trackTitle || el.getAttribute('title') || (demo ? demo.title : 'Page audio'),
+    artist: el.dataset.trackArtist || (demo ? demo.artist : 'Audio in this page'),
+    source: isDemo ? 'Demo · this page' : 'Page audio',
+    positionMs: (el.currentTime || 0) * 1000,
+    durationMs,
+  };
+}
+
+function loadDemoVariant(index, autoplay = true) {
+  media.variant = (index + DEMO_TRACKS.length) % DEMO_TRACKS.length;
+  const track = DEMO_TRACKS[media.variant];
+  if (media.demoEl) {
+    try {
+      media.demoEl.pause();
+    } catch {
+      // Ignore.
+    }
+    media.demoEl = null;
+  }
+  if (media.demoUrl) {
+    URL.revokeObjectURL(media.demoUrl);
+    media.demoUrl = '';
+  }
+  const url = URL.createObjectURL(makeDemoWav(track));
+  media.demoUrl = url;
+  const el = new Audio(url);
+  el.loop = true;
+  el.preload = 'auto';
+  el.dataset.demo = '1';
+  el.dataset.trackTitle = track.title;
+  el.dataset.trackArtist = track.artist;
+  ['play', 'pause', 'ended', 'loadedmetadata', 'durationchange'].forEach((ev) => {
+    el.addEventListener(ev, () => {
+      if (ev === 'play') media.lastEl = el;
+      renderMusic();
+    });
+  });
+  media.demoEl = el;
+  media.lastEl = el;
+  if (autoplay) {
+    const played = el.play();
+    if (played && typeof played.catch === 'function') {
+      played.catch(() => {
+        showToast('Tap Play demo to allow audio, sir.', 'warn');
+        renderMusic();
+      });
+    }
+  }
+  renderMusic();
+  return el;
+}
+
+function formatMediaTime(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+let musicSignature = '';
+function renderMusic() {
+  if (!els.musicPanel) return;
+  const el = activePageAudio();
+  const info = pageTrackInfo(el);
+  const signature = info ? `${info.title}|${info.artist}|${info.playing}` : 'idle';
+  if (signature !== musicSignature) {
+    musicSignature = signature;
+    els.musicPanel.classList.toggle('is-playing', !!info?.playing);
+    els.musicActive.hidden = !info;
+    els.musicIdle.hidden = !!info;
+    if (info) {
+      els.musicTitle.textContent = info.title;
+      els.musicArtist.textContent = info.artist;
+      els.musicPlay.innerHTML = icon(info.playing ? 'pause' : 'play', 14);
+      els.musicPlay.title = info.playing ? 'Pause music' : 'Play music';
+      els.musicPlay.setAttribute('aria-label', info.playing ? 'Pause music' : 'Play music');
+    }
+    if (els.binState) els.binState.textContent = info?.playing ? 'AUDIO ACTIVE' : 'STANDBY';
+  }
+  if (!info) return;
+  const pct = info.durationMs ? Math.min(100, (info.positionMs / info.durationMs) * 100) : 0;
+  els.musicProgress.style.width = `${pct.toFixed(2)}%`;
+  els.musicElapsed.textContent = formatMediaTime(info.positionMs);
+  els.musicDuration.textContent = info.durationMs ? formatMediaTime(info.durationMs) : 'LIVE';
+}
+
+function pageMediaCommand(intent) {
+  const el = activePageAudio();
+  const info = pageTrackInfo(el);
+  if (intent === 'play_demo') {
+    loadDemoVariant(media.variant, true);
+    return { reply: 'Playing a demo track in this page, sir. Say skip, pause, or stop the music.', toast: 'Playing demo track' };
+  }
+  if (intent === 'status') {
+    if (!info) return { reply: MEDIA_NONE_REPLY, toast: '' };
+    return { reply: `Now playing: ${info.title} by ${info.artist}, sir.`, toast: '' };
+  }
+  if (!info || !el) return { reply: MEDIA_NONE_REPLY, toast: '' };
+  if (intent === 'play') {
+    if (el.paused) {
+      const played = el.play();
+      if (played && typeof played.catch === 'function') played.catch(() => {});
+      renderMusic();
+      return { reply: 'Music playing again, sir.', toast: 'Music playing' };
+    }
+    return { reply: 'The music is already playing, sir.', toast: '' };
+  }
+  if (intent === 'pause') {
+    if (!el.paused) {
+      el.pause();
+      renderMusic();
+      return { reply: 'Music paused, sir.', toast: 'Music paused' };
+    }
+    return { reply: 'The music is already paused, sir.', toast: '' };
+  }
+  if (intent === 'stop') {
+    el.pause();
+    el.currentTime = 0;
+    renderMusic();
+    return { reply: 'Music stopped, sir.', toast: 'Music stopped' };
+  }
+  if (intent === 'next' || intent === 'previous') {
+    if (el === media.demoEl) {
+      loadDemoVariant(media.variant + (intent === 'next' ? 1 : -1), true);
+      return {
+        reply: `${intent === 'next' ? 'Skipping ahead' : 'Going back'}, sir. Now playing: ${DEMO_TRACKS[media.variant].title}.`,
+        toast: intent === 'next' ? 'Next track' : 'Previous track',
+      };
+    }
+    return { reply: `I can't ${intent === 'next' ? 'skip' : 'go back on'} this page audio, sir. It has no track list.`, toast: '' };
+  }
+  return { reply: MEDIA_NONE_REPLY, toast: '' };
+}
+
+function bindPageAudio() {
+  ['play', 'pause', 'ended', 'loadedmetadata', 'durationchange'].forEach((ev) => {
+    document.addEventListener(
+      ev,
+      (event) => {
+        const el = event.target;
+        if (!(el instanceof HTMLMediaElement)) return;
+        if (ev === 'play' && el !== media.demoEl) media.lastEl = el;
+        renderMusic();
+      },
+      true,
+    );
+  });
+  els.musicDemo?.addEventListener('click', () => {
+    loadDemoVariant(media.variant, true);
+    showToast('Playing a demo track in this page, sir.', 'ok');
+  });
+  els.musicPrev?.addEventListener('click', () => {
+    loadDemoVariant(media.variant - 1, true);
+    showToast('Previous track, sir.', 'ok');
+  });
+  els.musicNext?.addEventListener('click', () => {
+    loadDemoVariant(media.variant + 1, true);
+    showToast('Next track, sir.', 'ok');
+  });
+  els.musicPlay?.addEventListener('click', () => {
+    const el = activePageAudio();
+    if (!el) return;
+    if (el.paused) {
+      const played = el.play();
+      if (played && typeof played.catch === 'function') played.catch(() => {});
+    } else {
+      el.pause();
+    }
+    renderMusic();
+  });
+  els.musicStop?.addEventListener('click', () => {
+    const el = activePageAudio();
+    if (!el) return;
+    el.pause();
+    el.currentTime = 0;
+    renderMusic();
+    showToast('Music stopped, sir.', 'ok');
+  });
+}
+
+/* ── Diagnostic panels (Stark HUD) ───────────────────────────────────────── */
+const telemetry = { cores: 1, gpus: [], netDown: [], netUp: [], tick: 0, netBase: 0 };
+
+function stripPoints(values, maxValue) {
+  return values
+    .map((value, i) => `${((i / (values.length - 1)) * 100).toFixed(1)},${(25 - Math.min(1, value / maxValue) * 22).toFixed(1)}`)
+    .join(' ');
+}
+
+function buildTelemetry() {
+  const cores = Number(navigator.hardwareConcurrency) || 8;
+  telemetry.cores = Math.max(4, Math.min(16, cores));
+  if (els.netMem) els.netMem.textContent = `${telemetry.cores} LOGICAL`;
+  if (els.placeApps) els.placeApps.textContent = `${telemetry.cores} CORES`;
+  if (els.placeHost) els.placeHost.textContent = (navigator.platform || 'BROWSER').toUpperCase().slice(0, 16);
+
+  const ns = 'http://www.w3.org/2000/svg';
+  if (els.gaugeTicks) {
+    els.gaugeTicks.textContent = '';
+    for (let i = 0; i < 40; i += 1) {
+      const angle = (i / 40) * Math.PI * 2;
+      const major = i % 5 === 0;
+      const r1 = major ? 61 : 64;
+      const r2 = 68;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', (68 + Math.cos(angle) * r1).toFixed(2));
+      line.setAttribute('y1', (68 + Math.sin(angle) * r1).toFixed(2));
+      line.setAttribute('x2', (68 + Math.cos(angle) * r2).toFixed(2));
+      line.setAttribute('y2', (68 + Math.sin(angle) * r2).toFixed(2));
+      line.setAttribute('class', major ? 'rg-tick is-major' : 'rg-tick');
+      els.gaugeTicks.appendChild(line);
+    }
+  }
+
+  if (els.gpuRack) {
+    els.gpuRack.textContent = '';
+    telemetry.gpus = [];
+    for (let i = 0; i < 8; i += 1) {
+      const box = document.createElement('div');
+      box.className = 'gpu-box';
+      const name = `GPU${i + 1}`;
+      const seed = (i * 37 + 19) % 53;
+      const load = 22 + seed + (i % 3) * 6;
+      const points = [];
+      for (let p = 0; p < 22; p += 1) {
+        const wave = Math.sin(p * 1.7 + i * 1.3) * 20 + Math.cos(p * 0.6 + i) * 10;
+        points.push(Math.max(6, Math.min(96, 46 + wave + (p % 5 === 0 ? 22 : 0) - (i % 4) * 6)));
+      }
+      box.innerHTML = `
+        <span class="gpu-name">${name}</span>
+        <svg class="gpu-chart" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polyline class="gpu-line" points=""/></svg>
+        <div class="gpu-stats"><span class="gpu-pct">0%</span><small class="gpu-temp">0°C</small></div>`;
+      els.gpuRack.appendChild(box);
+      const gpu = { box, points, base: (((load % 70) + 15) | 0), line: box.querySelector('.gpu-line'), pct: box.querySelector('.gpu-pct'), temp: box.querySelector('.gpu-temp') };
+      telemetry.gpus.push(gpu);
+      gpu.line.setAttribute('points', stripPoints(gpu.points, 100));
+      gpu.pct.textContent = `${Math.round(load)}%`;
+      gpu.temp.textContent = `${Math.round(52 + load * 0.22)}°C`;
+    }
+  }
+
+  telemetry.netDown = Array.from({ length: 26 }, (_, i) => 22 + Math.sin(i * 0.55) * 12 + Math.sin(i * 0.21) * 8 + (i % 7 === 0 ? 10 : 0));
+  telemetry.netUp = Array.from({ length: 26 }, (_, i) => 8 + Math.cos(i * 0.5) * 5 + (i % 5 === 0 ? 6 : 0));
+  if (els.netDown) els.netDown.setAttribute('points', stripPoints(telemetry.netDown, 90));
+  if (els.netUp) els.netUp.setAttribute('points', stripPoints(telemetry.netUp, 90));
+}
+
+function telemetryTick() {
+  telemetry.tick += 1;
+  const t = telemetry.tick;
+  const phase = t * 0.45;
+
+  const load = 62 + Math.round(Math.sin(t * 0.33) * 14 + Math.sin(t * 0.11) * 6);
+  const clamped = Math.max(38, Math.min(94, load));
+  if (els.gaugePct) els.gaugePct.textContent = `${clamped}%`;
+  if (els.gaugeArc) els.gaugeArc.setAttribute('stroke-dasharray', `${((clamped / 100) * 339.3).toFixed(1)} 339.3`);
+  if (els.gaugeState) els.gaugeState.textContent = state.online ? 'RUNNING' : 'STANDBY';
+  if (els.suitIntegrity) els.suitIntegrity.textContent = `${95 + (t % 3)}%`;
+
+  for (let i = 0; i < telemetry.gpus.length; i += 1) {
+    const gpu = telemetry.gpus[i];
+    gpu.points.shift();
+    const wobble = Math.sin(phase * 1.6 + i * 1.2) * 19 + Math.cos(phase * 0.9 + i) * 10;
+    gpu.points.push(Math.max(6, Math.min(96, 46 + wobble + (gpu.base - 48) + (telemetry.tick % 5 === i % 5 ? 20 : 0))));
+    gpu.line.setAttribute('points', stripPoints(gpu.points, 100));
+    const level = Math.max(6, Math.min(98, Math.round(gpu.base + Math.sin(phase * 1.3 + i) * 7)));
+    gpu.pct.textContent = `${level}%`;
+    gpu.temp.textContent = `${Math.round(50 + level * 0.24)}°C`;
+  }
+
+  telemetry.netDown.shift();
+  telemetry.netDown.push(26 + Math.sin(phase * 1.1) * 14 + Math.sin(phase * 0.4) * 10 + (t % 6 === 0 ? 16 : 0));
+  telemetry.netUp.shift();
+  telemetry.netUp.push(9 + Math.cos(phase * 0.9) * 5 + (t % 4 === 0 ? 7 : 0));
+  if (els.netDown) els.netDown.setAttribute('points', stripPoints(telemetry.netDown, 90));
+  if (els.netUp) els.netUp.setAttribute('points', stripPoints(telemetry.netUp, 90));
+  const downNow = telemetry.netDown[telemetry.netDown.length - 1];
+  const upNow = telemetry.netUp[telemetry.netUp.length - 1];
+  if (els.netDownVal) els.netDownVal.textContent = `${Math.max(0, Math.round(downNow)).toString().padStart(2, '0')} KB/S`;
+  if (els.netUpVal) els.netUpVal.textContent = `${Math.max(0, Math.round(upNow)).toString().padStart(2, '0')} KB/S`;
+
+  const arc = Math.max(40, Math.min(96, 86 + Math.round(Math.sin(t * 0.5) * 8)));
+  const thermal = Math.max(30, Math.min(90, 58 + Math.round(Math.sin(t * 0.37 + 1) * 12)));
+  if (els.arcPower) els.arcPower.textContent = `${arc}%`;
+  if (els.arcBar) els.arcBar.style.width = `${arc}%`;
+  if (els.thermal) els.thermal.textContent = `${thermal}%`;
+  if (els.thermalBar) els.thermalBar.style.width = `${thermal}%`;
+}
+
 /* ── Chat ────────────────────────────────────────────────────────────────── */
 function looksLikeSecret(message) {
   if (/^(?:sk-[A-Za-z0-9_-]{16,}|sk-proj-[A-Za-z0-9_-]{10,}|AIza[0-9A-Za-z_-]{20,}|gsk_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,})/.test(message)) return true;
@@ -808,6 +1217,26 @@ async function sendMessage(raw, source = 'text') {
   if (state.orbState === 'speaking' && /^(?:stop|stop talking|be quiet|quiet|shut up|silence|enough)[.!]?$/i.test(message)) {
     stopSpeaking();
     showToast('Voice stopped, sir.', 'info');
+    return;
+  }
+
+  const mediaIntent = detectMediaIntent(message);
+  if (mediaIntent) {
+    stopSpeaking();
+    if (state.lastAction) {
+      state.lastAction = null;
+      renderActionBar();
+    }
+    state.input = '';
+    if (els.commandInput) els.commandInput.value = '';
+    appendMessage({ id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, role: 'user', content: message, source, created_at: new Date().toISOString() });
+    const outcome = pageMediaCommand(mediaIntent);
+    const reply = { role: 'assistant', content: outcome.reply, hint: 'media', created_at: new Date().toISOString() };
+    appendMessage(reply);
+    if (outcome.toast) showToast(outcome.toast, 'ok');
+    renderMusic();
+    if (state.speechOn) speak(reply.content);
+    else setOrbState('idle');
     return;
   }
 
@@ -1011,6 +1440,8 @@ function bindEvents() {
     }
   });
 
+  bindPageAudio();
+
   els.clearLog?.addEventListener('click', () => {
     state.messages = [greetingMessage()];
     saveMessages();
@@ -1069,6 +1500,11 @@ function init() {
   renderHealth();
   renderClock();
   setInterval(renderClock, 1000);
+  buildTelemetry();
+  telemetryTick();
+  setInterval(telemetryTick, 1100);
+  renderMusic();
+  setInterval(renderMusic, 300);
   loadHealth();
   registerServiceWorker();
 }

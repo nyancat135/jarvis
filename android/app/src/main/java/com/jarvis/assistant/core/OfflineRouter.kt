@@ -23,6 +23,12 @@ sealed class Command {
     data class CopyClipboard(val text: String) : Command()
     object ReadClipboard : Command()
     object StopTalking : Command()
+    object MediaNext : Command()
+    object MediaPrevious : Command()
+    object MediaPlay : Command()
+    object MediaPause : Command()
+    object MediaStop : Command()
+    object MediaStatus : Command()
     object Help : Command()
     object Greeting : Command()
     object Thanks : Command()
@@ -85,6 +91,30 @@ object OfflineRouter {
     private val whoRegex = Regex("^(?:who are you|what are you|introduce yourself)$", RegexOption.IGNORE_CASE)
     private val helpRegex = Regex("^(?:what can you do|help|what are your capabilities|commands|show commands)$", RegexOption.IGNORE_CASE)
     private val stopRegex = Regex("^(?:stop talking|be quiet|silence|shut up)$", RegexOption.IGNORE_CASE)
+    private val mediaNextRegex = Regex(
+        "^(?:skip(?:\\s+(?:this\\s+)?(?:song|track))?|next(?:\\s+(?:song|track))?|play\\s+next(?:\\s+(?:song|track))?)$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val mediaPreviousRegex = Regex(
+        "^(?:(?:previous|prev)(?:\\s+(?:song|track))?|go\\s+back\\s+(?:a\\s+)?(?:song|track)|last\\s+song)$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val mediaPlayRegex = Regex(
+        "^(?:play(?:\\s+(?:the\\s+)?music)?|resume(?:\\s+(?:the\\s+)?(?:music|playback))?|continue\\s+music|unpause)$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val mediaPauseRegex = Regex(
+        "^pause(?:\\s+(?:the\\s+)?(?:music|song|playback))?$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val mediaStopRegex = Regex(
+        "^(?:stop(?:\\s+(?:the\\s+)?(?:music|song|playback))?|music\\s+off|turn\\s+off\\s+(?:the\\s+)?music)$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val mediaStatusRegex = Regex(
+        "^(?:what(?:'s|\\s+is)\\s+playing|what\\s+song\\s+is\\s+this|what(?:'s|\\s+is)\\s+this\\s+song|what\\s+music\\s+is\\s+playing|now\\s+playing|current\\s+(?:song|track))$",
+        RegexOption.IGNORE_CASE,
+    )
     private val prefixRegex = Regex("^(?:please|hey jarvis|jarvis)[,\\s]+", RegexOption.IGNORE_CASE)
     private val trailingPolitenessRegex = Regex("\\s+(?:for me|now)$", RegexOption.IGNORE_CASE)
     private val trailingPleaseRegex = Regex("(?:,\\s*|\\s+)please$", RegexOption.IGNORE_CASE)
@@ -110,6 +140,13 @@ object OfflineRouter {
         if (whoRegex.matches(lower)) return Command.WhoAreYou
         if (helpRegex.matches(lower)) return Command.Help
         if (stopRegex.matches(lower)) return Command.StopTalking
+
+        if (mediaNextRegex.matches(lower)) return Command.MediaNext
+        if (mediaPreviousRegex.matches(lower)) return Command.MediaPrevious
+        if (mediaPauseRegex.matches(lower)) return Command.MediaPause
+        if (mediaPlayRegex.matches(lower)) return Command.MediaPlay
+        if (mediaStopRegex.matches(lower)) return Command.MediaStop
+        if (mediaStatusRegex.matches(lower)) return Command.MediaStatus
 
         openUrlRegex.matchEntire(text)?.let { return Command.OpenUrl(it.groupValues[1]) }
 

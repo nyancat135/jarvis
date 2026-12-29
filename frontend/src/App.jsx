@@ -27,16 +27,18 @@ import LogPanel from './components/LogPanel.jsx';
 import ActivityPanel from './components/ActivityPanel.jsx';
 import Composer from './components/Composer.jsx';
 import SettingsPanel from './components/SettingsPanel.jsx';
+import { DiagnosticsPanel, MusicPanel, GpuRack, DiagnosticStrip } from './components/StarkPanels.jsx';
 
 // Set by the Electron preload script. Normal browsers do not have it.
 const DESKTOP_BRIDGE = typeof window !== 'undefined' ? window.jarvisDesktop || null : null;
 
 const QUICK_COMMANDS = [
+  { label: "What's playing?", command: "What's playing?", title: 'Show the current track' },
+  { label: 'Skip track', command: 'Skip', title: 'Send the next-track media key' },
+  { label: 'Pause music', command: 'Pause music', title: 'Pause the current track' },
   { label: 'Check inbox', command: 'Check my inbox', title: 'Read recent email' },
-  { label: 'Open Epic Games', command: 'Open Epic Games', title: 'Launch from the local app index' },
   { label: 'Take screenshot', command: 'Take a screenshot', title: 'Capture the current screen' },
   { label: 'What time is it?', command: 'What time is it?', title: 'Ask a quick question' },
-  { label: 'Mute', command: 'Mute', title: 'Toggle system audio' },
 ];
 
 function timeGreeting() {
@@ -117,6 +119,8 @@ export default function App() {
   const [input, setInput] = useState('');
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState(() => new Date());
+  const [media, setMedia] = useState({ supported: true, active: false, playing: false });
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [sessionStart] = useState(() => Date.now());
 
   const [leftOpen, setLeftOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 1020 : true));
@@ -226,6 +230,48 @@ export default function App() {
       return null;
     }
   }, []);
+
+  const refreshMedia = useCallback(async () => {
+    try {
+      const data = await api.media();
+      if (data && typeof data === 'object') setMedia(data);
+      return data;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const handleMediaControl = useCallback(
+    async (action) => {
+      if (mediaBusy) return;
+      setMediaBusy(true);
+      try {
+        const data = await api.mediaControl(action);
+        if (data?.status && typeof data.status === 'object') setMedia(data.status);
+        if (data?.speech) pushToast(data.speech, data.ok === false ? 'warn' : 'info');
+      } catch (error) {
+        pushToast(error.message || 'Could not control the music, sir.', 'warn');
+      } finally {
+        setMediaBusy(false);
+        setTimeout(() => { refreshMedia(); }, 700);
+      }
+    },
+    [mediaBusy, pushToast, refreshMedia]
+  );
+
+  useEffect(() => {
+    if (!health) return undefined;
+    refreshMedia();
+    const timer = setInterval(refreshMedia, 2600);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshMedia();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [health, refreshMedia]);
 
   const loadBootstrap = useCallback(async () => {
     setBooting(true);
@@ -389,6 +435,7 @@ export default function App() {
         if (data.warning) pushToast(data.warning, 'warn');
         if (data.mailtoUrl) loadMailto(data.mailtoUrl);
         refreshHealth();
+        setTimeout(() => { refreshMedia(); }, 650);
         reply = data.message;
       } catch (error) {
         if (seq === commandSeqRef.current) {
@@ -418,7 +465,7 @@ export default function App() {
         setOrbState((prev) => (prev === 'thinking' ? 'idle' : prev));
       }
     },
-    [audio, pushToast, refreshHealth, upsertMessage]
+    [audio, pushToast, refreshHealth, refreshMedia, upsertMessage]
   );
 
   const handleSubmitInput = useCallback(
@@ -720,8 +767,8 @@ export default function App() {
       : orbState === 'speaking'
         ? 'Speaking'
         : wakeActive
-          ? 'Standby · Wake word armed'
-          : 'Standby';
+          ? 'System online · Wake armed'
+          : 'System online';
   const stateClass = orbState === 'thinking' ? 'is-thinking' : orbState === 'speaking' ? 'is-speaking' : orbState === 'listening' || voice.listening ? 'is-listening' : 'is-idle';
 
   let caption;
@@ -779,14 +826,20 @@ export default function App() {
         <div className="frame-corner bl" />
         <div className="frame-corner br" />
       </div>
+      <div className="reactor-rings" aria-hidden="true"><i /><i /></div>
 
       <header className="topbar">
         <div className="brand">
-          <ReactorMark size={40} />
+          <ReactorMark size={34} />
           <div className="brand-copy">
             <h1>J.A.R.V.I.S.</h1>
-            <p>Local intelligence <span>//</span> Mark VII</p>
+            <p>Diagnostic link <span>//</span> Mark VII</p>
           </div>
+        </div>
+
+        <div className="stark-title" aria-label="Stark Industries">
+          <h1>STARK INDUSTRIES</h1>
+          <span>J.A.R.V.I.S. Diagnostic Interface</span>
         </div>
 
         <div className="topbar-controls">
@@ -836,7 +889,11 @@ export default function App() {
       </header>
 
       <main className={`workspace ${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
-        <LogPanel messages={messages} interim={interim} listening={voice.listening || orbState === 'listening'} onClear={handleClear} clearing={clearing} />
+        <div className="col-left">
+          <DiagnosticsPanel stateLabel={stateLabel} />
+          <MusicPanel media={media} onControl={handleMediaControl} busy={mediaBusy} />
+          <LogPanel messages={messages} interim={interim} listening={voice.listening || orbState === 'listening'} onClear={handleClear} clearing={clearing} />
+        </div>
 
         <section className="center-stage" aria-label="Jarvis interface">
           <div className="stage-topline">
@@ -859,6 +916,7 @@ export default function App() {
             </button>
           </div>
 
+          <div className="banner-status">ALL SYSTEMS OPERATIONAL</div>
           <div className={`state-pill ${stateClass}`} role="status" aria-live="polite">
             <span className="state-dot" />
             <span className="state-label">{stateLabel}</span>
@@ -936,17 +994,22 @@ export default function App() {
           </div>
         </section>
 
-        <ActivityPanel
-          activities={activities}
-          health={health}
-          voiceChannel={voiceChannel}
-          scanning={scanning || !!health.apps?.scanning}
-          onRescan={() => {
-            handleRescan().catch(() => {});
-          }}
-          onOpenSettings={() => setSettingsOpen(true)}
-        />
+        <div className="col-right">
+          <GpuRack />
+          <ActivityPanel
+            activities={activities}
+            health={health}
+            voiceChannel={voiceChannel}
+            scanning={scanning || !!health.apps?.scanning}
+            onRescan={() => {
+              handleRescan().catch(() => {});
+            }}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        </div>
       </main>
+
+      <DiagnosticStrip health={health} media={media} online={wsConnected} />
 
       <footer className="telemetry">
         <div className="telemetry-group">

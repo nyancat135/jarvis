@@ -43,6 +43,8 @@ export const api = {
   gmailDisconnect: () => request('/api/gmail/disconnect', { method: 'POST', body: '{}' }),
   scanApps: () => request('/api/apps/scan', { method: 'POST' }),
   apps: () => request('/api/apps'),
+  media: () => request('/api/media'),
+  mediaControl: (action) => request('/api/media/control', { method: 'POST', body: JSON.stringify({ action }) }),
   setupCheck: (payload = {}) => request('/api/setup/check', { method: 'POST', body: JSON.stringify(payload) }),
   setupFix: (action) => request('/api/setup/fix', { method: 'POST', body: JSON.stringify({ action }) }),
 };

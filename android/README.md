@@ -7,6 +7,7 @@ The Android edition of J.A.R.V.I.S.: an arc-reactor HUD that listens, answers ou
 - **Voice in, voice out.** Tap the orb or the microphone to talk with the phone's speech recognizer. Replies are spoken through Fish Audio when a key is saved in Settings, and through the phone's text-to-speech engine otherwise.
 - **Apps.** Open installed apps by name ("open Spotify", "launch Google Maps") and list what is installed.
 - **Phone controls.** Media volume ("set volume to 40", "volume up", "mute"), flashlight ("turn on the flashlight"), clipboard ("copy hello to clipboard", "read clipboard"), and system status (battery, storage, model, Android version).
+- **Music.** Control the phone's music player with the normal Android media keys: "skip", "next song", "previous song", "pause", "play", "stop the music". Works with Spotify, YouTube Music and other players that show a media notification.
 - **Web and mail.** Open links, run web searches, and start a pre-filled email draft in your mail app.
 - **Memory.** "Remember that my locker code is 4821" saves a note on the phone; "what do you remember" reads it back.
 - **Two brains.** A built-in offline router handles the commands above with no model and no key. Add an OpenAI-compatible API (OpenAI, OpenRouter, Groq, a local Ollama server) in Settings for open-ended conversation and multi-step tool calls.
@@ -44,6 +45,9 @@ Keys are stored only on the phone in the app's private storage. They are never s
 | "open Spotify" | Launch an installed app by name |
 | "list apps" | List launchable apps |
 | "set volume to 40", "volume up", "mute", "unmute" | Media volume |
+| "skip", "next song", "previous song" | Next or previous track on the active music player |
+| "pause", "play", "stop the music" | Pause, play or stop the active music player |
+| "what's playing" | Says the app cannot see the track name, and that skip, pause or play works |
 | "turn on the flashlight" | Torch on or off |
 | "search for cats", "open youtube.com" | Web search or open a link |
 | "draft an email to a@b.com about hello" | Email draft in the mail app |
@@ -81,3 +85,4 @@ The project layout:
 - Speech recognition uses the phone's configured recognizer service. Most phones use Google's service, which needs a network connection for recognition.
 - The debug access token lives in local storage and is read only by the app.
 - The phone's do-not-disturb settings can still block audio; the app controls media volume only.
+- Android does not share the current track name with J.A.R.V.I.S. Music commands send the normal media keys to the player that is active.

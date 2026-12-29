@@ -1,6 +1,6 @@
 <h1 align="center">J.A.R.V.I.S.</h1>
 
-<p align="center">A desktop and Android assistant that runs your PC and your phone by voice, with an arc-reactor HUD that listens, answers out loud, and gets things done.</p>
+<p align="center">A desktop, Android and web assistant that runs your PC and your phone by voice, with a Stark Industries diagnostic HUD that listens, answers out loud, shows your music, and gets things done.</p>
 
 <p align="center">
   <a href="https://github.com/nyancat135/jarvis/releases/latest"><img src="https://img.shields.io/github/v/release/nyancat135/jarvis?style=for-the-badge&labelColor=161616&color=1FA9CB" alt="Latest release"></a>
@@ -22,6 +22,8 @@ J.A.R.V.I.S. lives in your system tray, starts with your session, and listens fr
 - **Gmail.** Connect your own Google account with the normal Google sign-in. JARVIS checks unread mail, reads, searches and summarizes threads, writes replies and sends them after you confirm. Tokens stay on your PC, encrypted on Windows, refresh by themselves, and never reach the HUD. Other mailboxes work over IMAP/SMTP.
 - **Google search.** Ask it to search something and it opens the Google results in a new browser tab (or a new tab in the open browser) and says a short line.
 - **System.** Volume, brightness, lock screen, screenshots, clipboard, URLs and file search.
+- **Music.** Shows the song that is playing on the HUD and controls it by voice or typing. See [Music on the HUD](#music-on-the-hud).
+- **Stark diagnostics.** The HUD has a near-black and glowing blue Stark Industries diagnostic look: huge gray italic title, central arc reactor dial with tick rings, radial blue and yellow bars and an orange core, a RUNNING gauge, SUIT DIAGNOSTICS body wireframe with meters and EKG and EEG waves, GPU1 to GPU8 charts, a blue SYSTEM ONLINE banner with ALL SYSTEMS OPERATIONAL above it, a world map, places table, network traffic, status panels and a recycle bin readout. On the desktop app these panels show real time, date and PC data where it is easy to read.
 - **Shell and memory.** Runs shell commands, asks for confirmation before anything destructive, and keeps facts between sessions ("remember that my favorite editor is VS Code").
 
 A built-in router handles everyday commands with no model and no key. Connect an OpenAI-compatible API or local Ollama when you want open-ended conversation and multi-step tool calls.
@@ -32,23 +34,32 @@ Replies are spoken through Fish Audio's streaming voice while the arc reactor pu
 
 Start talking while J.A.R.V.I.S. is speaking and it stops at once to listen.
 
+## Music on the HUD
+
+The **Now Playing** panel sits under SUIT DIAGNOSTICS on the left. It shows the track title, the artist, a moving equalizer, a progress line and the elapsed and total time.
+
+- **Desktop app on Windows.** JARVIS reads the now-playing info from the Windows media session, the same info that shows in the Windows media popup. Say "what's playing", "skip", "next song", "stop the music", "pause", "play" or "previous song", or use the buttons on the panel. JARVIS sends the normal Windows media keys, so it works with Spotify, YouTube in a browser and other players. On Linux it uses `playerctl` when it is installed.
+- **Web app.** The player bar appears when the page plays audio. Tap **Play demo** in the Now Playing panel to play a short generated demo track in the page, then say "skip", "next song", "stop the music", "pause", "play" or "previous song", or use the panel buttons. The browser cannot see or control music in other apps. When nothing is playing in the page, JARVIS says so in one short line.
+- **Android app.** Say the same commands or use the menu; JARVIS sends the normal Android media keys to the active player.
+
 ## On your phone too
 
 The Android edition is a native Kotlin app with the same HUD, the arc-reactor orb, spoken replies and a command log. Tap the microphone and talk, or type a command.
 
-- **Phone controls.** Open apps by name, set the volume, mute, turn the flashlight on or off, read and write the clipboard, and check system status.
+- **Phone controls.** Open apps by name, set the volume, mute, skip or pause music with the Android media keys, turn the flashlight on or off, read and write the clipboard, and check system status.
 - **On the move.** Open links, search the web, draft an email, and keep notes with "remember that ...".
 - **Same two brains.** The offline router works with no key, and an OpenAI-compatible model adds open-ended conversation and multi-step tool calls.
 - **Same voice.** Fish Audio speaks replies when a key is saved in Settings; without a key the phone's own text-to-speech engine takes over.
 
 ## In your browser, with nothing to install
 
-The web edition runs at <https://jarvis-web-henizn.freebuff.site>. It has the same arc-reactor HUD, command log and spoken replies, and it opens as an app in its own window. Open it in Chrome or Edge on a Windows PC, or Chrome on Android, then use the browser menu to install it. Nothing is downloaded or installed on the PC.
+The web edition runs at <https://jarvis-web-henizn.freebuff.site>. It has the same Stark Industries diagnostic HUD, command log and spoken replies, and it opens as an app in its own window. Open it in Chrome or Edge on a Windows PC, or Chrome on Android, then use the browser menu to install it. Nothing is downloaded or installed on the PC.
 
 - **Chat and voice.** Type a command, or tap the mic and talk. Spoken replies use the browser voice. Voice input works best in Chrome and Edge, needs an https address, and asks for microphone permission the first time.
 - **Google search.** Ask "search for ..." or "open youtube" and the results open in a new tab, with a link card in the app.
+- **Music in the page.** Tap **Play demo** on the Now Playing panel. A player bar shows the track, artist, equalizer and progress line. The same music commands control audio in the page. The browser cannot see or control music in other apps.
 - **Built-in brain.** Chat, Google search, the time and simple questions work with no key. For open-ended answers, add `OPENAI_API_KEY` in Freebuff under **Sites, then Secrets**. The key stays on the server and never reaches the page.
-- **Desktop app only.** Opening apps like Steam, reading PC files, PC controls and Gmail need the desktop app. The web copy says so in one line when you ask.
+- **Desktop app only.** Opening apps like Steam, reading PC files, PC controls, Gmail and music in other apps need the desktop app. The web copy says so in one line when you ask.
 
 Run the web copy locally with `node web/dev-server.mjs` and open <http://localhost:3000>.
 

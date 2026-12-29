@@ -1,13 +1,13 @@
 {
   "name": "J.A.R.V.I.S. — Web Assistant",
   "short_name": "JARVIS",
-  "description": "J.A.R.V.I.S. in your browser: chat, spoken replies, and Google search.",
+  "description": "J.A.R.V.I.S. in your browser: Stark diagnostic HUD, chat, spoken replies, a page music player, and Google search.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#02060b",
-  "theme_color": "#03070d",
+  "background_color": "#01040a",
+  "theme_color": "#020912",
   "categories": ["productivity", "utilities"],
   "icons": [
     {

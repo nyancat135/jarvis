@@ -4,10 +4,10 @@ const TAU = Math.PI * 2;
 const BARS = 104;
 
 const PALETTES = {
-  idle: { main: [86, 226, 255], accent: [255, 182, 92], glow: 0.12 },
-  listening: { main: [106, 240, 255], accent: [255, 190, 104], glow: 0.24 },
-  thinking: { main: [255, 184, 90], accent: [255, 222, 160], glow: 0.22 },
-  speaking: { main: [96, 234, 255], accent: [255, 184, 90], glow: 0.26 },
+  idle: { main: [82, 198, 255], accent: [255, 205, 74], glow: 0.14 },
+  listening: { main: [102, 220, 255], accent: [255, 214, 92], glow: 0.26 },
+  thinking: { main: [255, 190, 92], accent: [255, 226, 150], glow: 0.22 },
+  speaking: { main: [92, 210, 255], accent: [255, 205, 74], glow: 0.28 },
 };
 
 const rgba = (rgb, alpha) => `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
@@ -158,6 +158,25 @@ export default function Orb({ state = 'idle', getSpectrum }) {
         ctx.beginPath();
         ctx.moveTo(Math.cos(angle) * r1, Math.sin(angle) * r1);
         ctx.lineTo(Math.cos(angle) * r2, Math.sin(angle) * r2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      /* ── 3b. Radial diagnostic bars in blue and yellow ───────────────────── */
+      ctx.save();
+      ctx.rotate(-t * 0.05);
+      ctx.lineCap = 'butt';
+      for (let i = 0; i < 64; i += 1) {
+        const angle = (i / 64) * TAU;
+        const yellow = i % 8 === 3 || i % 13 === 7;
+        const flick = 0.5 + 0.5 * Math.sin(i * 0.63 + t * 2.2);
+        const len = R * (yellow ? 0.085 : 0.032 + 0.045 * flick);
+        const r0 = R * 0.865;
+        ctx.strokeStyle = yellow ? rgba(accent, 0.78) : rgba(main, 0.42 + flick * 0.3);
+        ctx.lineWidth = yellow ? 1.9 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * r0, Math.sin(angle) * r0);
+        ctx.lineTo(Math.cos(angle) * (r0 + len), Math.sin(angle) * (r0 + len));
         ctx.stroke();
       }
       ctx.restore();

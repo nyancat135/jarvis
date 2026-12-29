@@ -1,9 +1,10 @@
 /* J.A.R.V.I.S. web service worker: caches the app shell so it opens like an app. */
-const CACHE = 'jarvis-web-v3';
+const CACHE = 'jarvis-web-v5';
 const SHELL = [
   '/',
   '/index.html',
   '/styles.css',
+  '/stark.css',
   '/app.js',
   '/orb.js',
   '/manifest.webmanifest',
@@ -18,7 +19,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      // Bypass the HTTP cache so a new version never installs old files.
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -52,16 +54,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network first so updates arrive at once; fall back to the cache when offline.
   event.respondWith(
-    caches.match(request).then((hit) => {
-      if (hit) return hit;
-      return fetch(request).then((response) => {
+    fetch(request)
+      .then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
         }
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(request))
   );
 });

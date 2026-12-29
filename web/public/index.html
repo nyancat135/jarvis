@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#03070d" />
-    <meta name="description" content="J.A.R.V.I.S. in your browser: chat, spoken replies, and Google search. Add it as an app." />
+    <meta name="theme-color" content="#01040a" />
+    <meta name="description" content="J.A.R.V.I.S. in your browser: Stark diagnostic HUD, chat, spoken replies, music player, and Google search. Add it as an app." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -21,6 +21,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/stark.css" />
   </head>
   <body>
     <div id="app" class="app">
@@ -34,10 +35,11 @@
         <div class="frame-corner bl"></div>
         <div class="frame-corner br"></div>
       </div>
+      <div class="reactor-rings" aria-hidden="true"><i></i><i></i></div>
 
       <header class="topbar">
         <div class="brand">
-          <svg class="reactor-mark" width="40" height="40" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <svg class="reactor-mark" width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
             <defs>
               <radialGradient id="reactorCore" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stop-color="#ffffff" />
@@ -48,15 +50,20 @@
             <path d="M32 3 56 17v30L32 61 8 47V17L32 3Z" stroke="rgba(105,232,255,0.5)" stroke-width="1.2" fill="rgba(6,20,32,0.65)" />
             <path d="M32 9 51 20v24L32 55 13 44V20L32 9Z" stroke="rgba(105,232,255,0.28)" stroke-width="1" stroke-dasharray="3 4" />
             <circle cx="32" cy="32" r="13" stroke="rgba(105,232,255,0.5)" stroke-width="1.3" />
-            <circle cx="32" cy="32" r="9.5" stroke="rgba(255,180,84,0.8)" stroke-width="1.6" stroke-dasharray="22 12" stroke-linecap="round" />
+            <circle cx="32" cy="32" r="9.5" stroke="rgba(255,205,74,0.85)" stroke-width="1.6" stroke-dasharray="22 12" stroke-linecap="round" />
             <circle cx="32" cy="32" r="5.5" fill="url(#reactorCore)" />
             <circle cx="32" cy="32" r="2" fill="#ffffff" />
             <path d="M32 18v4M32 42v4M18 32h4M42 32h4" stroke="rgba(140,240,255,0.65)" stroke-width="1.2" stroke-linecap="round" />
           </svg>
           <div class="brand-copy">
             <h1>J.A.R.V.I.S.</h1>
-            <p>Web intelligence <span>//</span> Mark VII</p>
+            <p>Diagnostic link <span>//</span> Mark VII</p>
           </div>
+        </div>
+
+        <div class="stark-title" aria-label="Stark Industries">
+          <h1>STARK INDUSTRIES</h1>
+          <span>J.A.R.V.I.S. Diagnostic Interface</span>
         </div>
 
         <div class="topbar-controls">
@@ -83,7 +90,7 @@
             <span data-icon="panel-left" data-size="15"></span>
             <span>Log</span>
           </button>
-          <button id="statusToggle" type="button" class="panel-toggle is-active" title="Toggle web status" aria-pressed="true">
+          <button id="statusToggle" type="button" class="panel-toggle is-active" title="Toggle web console" aria-pressed="true">
             <span data-icon="panel-right" data-size="15"></span>
             <span>Status</span>
           </button>
@@ -100,21 +107,141 @@
       </header>
 
       <main id="workspace" class="workspace">
-        <aside id="logPanel" class="hud-panel panel-left">
-          <div class="panel-head">
-            <div class="panel-title">
-              <span data-icon="terminal" data-size="14"></span>
-              Command log
-              <span id="logCount" class="panel-count">0</span>
+        <div class="col-left">
+          <section class="diag-panel" aria-label="Suit diagnostics">
+            <div class="diag-top">
+              <div id="runGauge" class="run-gauge" aria-hidden="true">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="54" class="rg-track" />
+                  <circle cx="60" cy="60" r="46" class="rg-track-dash" />
+                  <circle id="gaugeArc" cx="60" cy="60" r="54" class="rg-arc" stroke-dasharray="250 339.3" />
+                  <g id="gaugeTicks"></g>
+                </svg>
+                <div class="rg-copy">
+                  <strong id="gaugeState">RUNNING</strong>
+                  <span id="gaugePct">74%</span>
+                </div>
+              </div>
+
+              <div class="suit-panel">
+                <div class="mini-head">
+                  <span>SUIT DIAGNOSTICS</span>
+                  <span class="mini-dot"></span>
+                </div>
+                <div class="suit-body">
+                  <svg class="body-wire" viewBox="0 0 64 108" aria-hidden="true">
+                    <g class="bw-frame">
+                      <circle cx="32" cy="12" r="7.5" />
+                      <path d="M32 20v24M32 25 17 36M32 25l15 11M20 30l-4 15M44 30l4 15" />
+                      <path d="M22 44h20l3 14H19z" />
+                      <path d="M32 44v14" />
+                      <path d="M25 58l-2 25 4 16M39 58l2 25-4 16" />
+                      <path d="M12 26l8-3M52 26l-8-3" />
+                      <path d="M22 12h5M37 12h5M32 5v5" />
+                    </g>
+                    <g class="bw-core">
+                      <circle cx="32" cy="34" r="4.6" />
+                      <circle cx="32" cy="34" r="1.6" />
+                      <path d="M32 26v3M32 39v3M24 34h3M37 34h3" />
+                    </g>
+                  </svg>
+                  <div class="meters">
+                    <div class="meter" data-meter="heart">
+                      <span class="meter-label">HEART</span>
+                      <div class="meter-bars" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i></i></div>
+                      <span class="meter-value"><b>84</b><small>bpm</small></span>
+                    </div>
+                    <div class="meter" data-meter="o2">
+                      <span class="meter-label">O2</span>
+                      <div class="meter-bars" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i></div>
+                      <span class="meter-value"><b>97</b><small>%</small></span>
+                    </div>
+                    <div class="meter" data-meter="power">
+                      <span class="meter-label">PWR</span>
+                      <div class="meter-bars" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i></i></div>
+                      <span class="meter-value"><b>88</b><small>%</small></span>
+                    </div>
+                    <div class="meter" data-meter="core">
+                      <span class="meter-label">CORE</span>
+                      <div class="meter-bars" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i></i><i></i></div>
+                      <span class="meter-value"><b>62</b><small>°</small></span>
+                    </div>
+                    <div class="meter" data-meter="sync">
+                      <span class="meter-label">SYNC</span>
+                      <div class="meter-bars" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i></div>
+                      <span class="meter-value"><b>95</b><small>%</small></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="suit-foot">
+                  <span>SUIT INTEGRITY</span>
+                  <strong id="suitIntegrity">96%</strong>
+                </div>
+              </div>
             </div>
-            <button id="clearLog" type="button" class="icon-ghost" title="Clear the command log" aria-label="Clear the command log">
-              <span data-icon="trash" data-size="14"></span>
-            </button>
-          </div>
-          <div class="panel-rule"></div>
-          <div id="logList" class="log-list" role="log" aria-live="polite"></div>
-          <div class="panel-foot-note"><span class="pulse-dot"></span> Chat stays in this browser</div>
-        </aside>
+
+            <div class="wave-row">
+              <div class="wave-box">
+                <span class="wave-label">EKG</span>
+                <svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="wave-line" d="M0 18h14l3-6 3 12 4-18 4 22 4-14 4 4h10l3-5 3 9 4-13 4 16 4-10 4 3h12l3-4 3 8 4-11 4 13 4-8 4 2h14" />
+                </svg>
+              </div>
+              <div class="wave-box">
+                <span class="wave-label">EEG</span>
+                <svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="wave-line is-slow" d="M0 16c6-8 10 8 16 0s10 6 16 0 10-7 16 0 10 7 16 0 10-6 16 0 10 7 16 0 10-6 16 0" />
+                </svg>
+              </div>
+            </div>
+          </section>
+
+          <section id="musicPanel" class="music-panel" aria-label="Now playing">
+            <div class="mini-head">
+              <span class="music-heading"><span data-icon="music" data-size="11"></span> NOW PLAYING</span>
+              <span id="musicEq" class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div id="musicActive" hidden>
+              <div class="track-row">
+                <div class="track-copy">
+                  <strong id="musicTitle">Untitled track</strong>
+                  <span id="musicArtist">Unknown artist</span>
+                </div>
+                <div class="track-controls">
+                  <button id="musicPrev" type="button" title="Previous track" aria-label="Previous track"><span data-icon="skip-back" data-size="13"></span></button>
+                  <button id="musicPlay" type="button" class="track-main" title="Pause music" aria-label="Pause music"><span data-icon="pause" data-size="14"></span></button>
+                  <button id="musicNext" type="button" title="Next track" aria-label="Next track"><span data-icon="skip-forward" data-size="13"></span></button>
+                  <button id="musicStop" type="button" title="Stop music" aria-label="Stop music"><span data-icon="square" data-size="11"></span></button>
+                </div>
+              </div>
+              <div class="track-progress" aria-hidden="true"><span id="musicProgress"></span></div>
+              <div class="track-meta"><span id="musicElapsed">0:00</span><span id="musicDuration">0:00</span></div>
+            </div>
+            <div id="musicIdle" class="track-idle">
+              <div class="track-copy">
+                <strong>Nothing playing, sir.</strong>
+                <span id="musicIdleNote">The browser can't see other apps' music. Tap Play demo to test the player.</span>
+              </div>
+              <button id="musicDemo" type="button" class="mini-btn" title="Play a short demo track in this page">Play demo</button>
+            </div>
+          </section>
+
+          <aside id="logPanel" class="hud-panel panel-left">
+            <div class="panel-head">
+              <div class="panel-title">
+                <span data-icon="terminal" data-size="14"></span>
+                Command log
+                <span id="logCount" class="panel-count">0</span>
+              </div>
+              <button id="clearLog" type="button" class="icon-ghost" title="Clear the command log" aria-label="Clear the command log">
+                <span data-icon="trash" data-size="14"></span>
+              </button>
+            </div>
+            <div class="panel-rule"></div>
+            <div id="logList" class="log-list" role="log" aria-live="polite"></div>
+            <div class="panel-foot-note"><span class="pulse-dot"></span> Chat stays in this browser</div>
+          </aside>
+        </div>
 
         <section class="center-stage" aria-label="Jarvis interface">
           <div class="stage-topline">
@@ -129,9 +256,10 @@
             </button>
           </div>
 
+          <div class="banner-status">ALL SYSTEMS OPERATIONAL</div>
           <div id="statePill" class="state-pill is-idle" role="status" aria-live="polite">
             <span class="state-dot"></span>
-            <span id="stateLabel" class="state-label">Standby</span>
+            <span id="stateLabel" class="state-label">System online</span>
             <span class="state-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </div>
 
@@ -174,76 +302,164 @@
           </div>
         </section>
 
-        <aside id="statusPanel" class="hud-panel panel-right">
-          <div class="panel-head">
-            <div class="panel-title">
-              <span data-icon="activity" data-size="14"></span>
-              Web console
-            </div>
-            <span class="live-tag">Live</span>
-          </div>
-          <div class="panel-rule"></div>
-          <div class="panel-scroll">
-            <div class="stats-grid">
-              <div class="stat-card tone-cyan">
-                <span class="stat-label">Brain</span>
-                <span id="statBrain" class="stat-value is-small">Built-in</span>
-              </div>
-              <div class="stat-card tone-ok">
-                <span class="stat-label">Voice input</span>
-                <span id="statVoice" class="stat-value is-small">Checking</span>
-              </div>
-              <div class="stat-card tone-cyan">
-                <span class="stat-label">Voice out</span>
-                <span id="statVoiceOut" class="stat-value is-small">Browser</span>
-              </div>
-              <div class="stat-card tone-amber">
-                <span class="stat-label">Web search</span>
-                <span class="stat-value is-small">Google</span>
-              </div>
-            </div>
+        <div class="col-right">
+          <section id="gpuRack" class="gpu-rack" aria-label="Compute diagnostics"></section>
 
-            <div class="feed-section-label"><span>Desktop app only</span></div>
-            <div class="web-notes">
-              <div class="web-note">
-                <span data-icon="app-window" data-size="16"></span>
-                <div><strong>Open apps like Steam</strong><span>The web copy can't open programs on your PC.</span></div>
+          <aside id="statusPanel" class="hud-panel panel-right">
+            <div class="panel-head">
+              <div class="panel-title">
+                <span data-icon="activity" data-size="14"></span>
+                Web console
               </div>
-              <div class="web-note">
-                <span data-icon="file" data-size="16"></span>
-                <div><strong>Read files on your PC</strong><span>The browser can't see your folders or drives.</span></div>
-              </div>
-              <div class="web-note">
-                <span data-icon="mail" data-size="16"></span>
-                <div><strong>Gmail and email</strong><span>Connect and read Gmail in the desktop app.</span></div>
-              </div>
-              <div class="web-note">
-                <span data-icon="monitor" data-size="16"></span>
-                <div><strong>Control your PC</strong><span>Sound, brightness, clipboard and screenshots need the desktop app.</span></div>
-              </div>
+              <span class="live-tag">Live</span>
             </div>
-
-            <div class="feed-section-label"><span>Setup</span><span id="setupBadge" class="feed-count">Built-in brain</span></div>
-            <div class="web-notes">
-              <div class="web-note">
-                <span data-icon="key" data-size="16"></span>
-                <div>
-                  <strong id="brainNoteTitle">No key needed</strong>
-                  <span id="brainNoteText">The built-in brain chats, searches Google, and tells the time. For open-ended answers, add OPENAI_API_KEY in Freebuff under Sites, then Secrets.</span>
+            <div class="panel-rule"></div>
+            <div class="panel-scroll">
+              <div class="stats-grid">
+                <div class="stat-card tone-cyan">
+                  <span class="stat-label">Brain</span>
+                  <span id="statBrain" class="stat-value is-small">Built-in</span>
+                </div>
+                <div class="stat-card tone-ok">
+                  <span class="stat-label">Voice input</span>
+                  <span id="statVoice" class="stat-value is-small">Checking</span>
+                </div>
+                <div class="stat-card tone-cyan">
+                  <span class="stat-label">Voice out</span>
+                  <span id="statVoiceOut" class="stat-value is-small">Browser</span>
+                </div>
+                <div class="stat-card tone-amber">
+                  <span class="stat-label">Web search</span>
+                  <span class="stat-value is-small">Google</span>
                 </div>
               </div>
-              <div class="web-note">
-                <span data-icon="download" data-size="16"></span>
-                <div>
-                  <strong>Add it as an app</strong>
-                  <span>Use your browser menu to install JARVIS. <button id="installHelpBtn" type="button" class="link-btn">How to install</button></span>
+
+              <div class="feed-section-label"><span>Desktop app only</span></div>
+              <div class="web-notes">
+                <div class="web-note">
+                  <span data-icon="app-window" data-size="16"></span>
+                  <div><strong>Open apps like Steam</strong><span>The web copy can't open programs on your PC.</span></div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="music" data-size="16"></span>
+                  <div><strong>See other apps' music</strong><span>The browser can't see or control music in Spotify or other apps. The desktop app can.</span></div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="file" data-size="16"></span>
+                  <div><strong>Read files on your PC</strong><span>The browser can't see your folders or drives.</span></div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="mail" data-size="16"></span>
+                  <div><strong>Gmail and email</strong><span>Connect and read Gmail in the desktop app.</span></div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="monitor" data-size="16"></span>
+                  <div><strong>Control your PC</strong><span>Sound, brightness, clipboard and screenshots need the desktop app.</span></div>
+                </div>
+              </div>
+
+              <div class="feed-section-label"><span>Setup</span><span id="setupBadge" class="feed-count">Built-in brain</span></div>
+              <div class="web-notes">
+                <div class="web-note">
+                  <span data-icon="key" data-size="16"></span>
+                  <div>
+                    <strong id="brainNoteTitle">No key needed</strong>
+                    <span id="brainNoteText">The built-in brain chats, searches Google, and tells the time. For open-ended answers, add OPENAI_API_KEY in Freebuff under Sites, then Secrets.</span>
+                  </div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="download" data-size="16"></span>
+                  <div>
+                    <strong>Add it as an app</strong>
+                    <span>Use your browser menu to install JARVIS. <button id="installHelpBtn" type="button" class="link-btn">How to install</button></span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-          <div class="panel-foot-note"><span class="pulse-dot is-small"></span> Full chat needs the desktop app</div>
-        </aside>
+            <div class="panel-foot-note"><span class="pulse-dot is-small"></span> Full chat needs the desktop app</div>
+          </aside>
+        </div>
       </main>
+
+      <section id="diagStrip" class="diag-strip" aria-label="System telemetry">
+        <div class="world-panel">
+          <div class="strip-head">
+            <span>GLOBAL NETWORK</span>
+            <span class="strip-tag" id="stripNetTag">LINKED</span>
+          </div>
+          <div class="world-body">
+            <svg class="world-map" viewBox="0 0 150 68" aria-hidden="true">
+              <defs>
+                <pattern id="worldDots" width="4" height="4" patternUnits="userSpaceOnUse">
+                  <circle cx="1.2" cy="1.2" r="0.75" fill="rgba(94,190,255,0.55)" />
+                </pattern>
+                <mask id="worldMask">
+                  <g fill="#fff">
+                    <path d="M12 14c8-7 26-9 38-4 5 2 10 1 12 6 2 4-5 8-10 8-4 0-7 4-11 6-6 3-10-2-15-4-6-3-19-5-14-12z" />
+                    <path d="M30 36c5-2 11 2 10 8-1 7-3 14-5 18-2 4-5 0-5-6 0-7-6-17 0-20z" />
+                    <path d="M65 12c10-5 26-4 34 2 4 3 12 2 16 8 3 5-6 8-12 7-7-1-10 5-16 5-6 1-11-4-17-5-8-1-15-11-5-17z" />
+                    <path d="M70 34c6-3 14 0 15 7 1 7-3 15-6 20-3 5-8-2-9-8-1-7-6-15 0-19z" />
+                    <path d="M112 8c6-3 16-2 21 2 5 4 8 10 3 13-5 3-11 0-16-1-6-1-13-10-8-14z" />
+                    <path d="M120 46c7-4 17-2 19 4 2 5-5 10-11 10-6 0-15-10-8-14z" />
+                  </g>
+                </mask>
+              </defs>
+              <rect width="150" height="68" fill="url(#worldDots)" mask="url(#worldMask)" />
+              <g class="map-nodes">
+                <circle cx="27" cy="26" r="1.6" />
+                <circle cx="69" cy="22" r="1.6" />
+                <circle cx="116" cy="24" r="1.6" />
+                <circle cx="127" cy="51" r="1.6" />
+                <circle cx="80" cy="35" r="1.3" />
+              </g>
+            </svg>
+            <div class="places-table">
+              <div class="place-row"><span>NEW YORK</span><i class="is-on"></i><em>ONLINE</em></div>
+              <div class="place-row"><span>LONDON</span><i class="is-on"></i><em>ONLINE</em></div>
+              <div class="place-row"><span>TOKYO</span><i class="is-on"></i><em>ONLINE</em></div>
+              <div class="place-row"><span>SYDNEY</span><i></i><em>IDLE</em></div>
+              <div class="place-row"><span>DUBAI</span><i class="is-on"></i><em>ONLINE</em></div>
+              <div class="place-row is-meta"><span id="placeHost">BROWSER</span><i class="is-on"></i><em id="placeApps">WEB APP</em></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="net-panel">
+          <div class="strip-head">
+            <span>NETWORK TRAFFIC</span>
+            <span class="strip-tag" id="stripTrafficTag">ACTIVE</span>
+          </div>
+          <div class="net-chart">
+            <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
+              <polyline id="netDown" class="net-area is-down" points="" />
+              <polyline id="netUp" class="net-area is-up" points="" />
+            </svg>
+          </div>
+          <div class="net-reads">
+            <span>DOWN <strong id="netDownVal">0 KB/S</strong></span>
+            <span>UP <strong id="netUpVal">0 KB/S</strong></span>
+            <span>CORES <strong id="netMem">—</strong></span>
+          </div>
+        </div>
+
+        <div class="status-panels">
+          <div class="status-box">
+            <div class="bar-line"><span>ARC OUTPUT</span><strong id="arcPower">88%</strong></div>
+            <div class="hud-bar"><i id="arcBar" style="width: 88%"></i></div>
+            <div class="bar-line"><span>THERMAL LOAD</span><strong id="thermal">58%</strong></div>
+            <div class="hud-bar is-warm"><i id="thermalBar" style="width: 58%"></i></div>
+          </div>
+          <div class="bin-box">
+            <span data-icon="trash" data-size="14"></span>
+            <div><span>RECYCLE BIN</span><strong id="binState">STANDBY</strong></div>
+            <span data-icon="activity" data-size="13"></span>
+          </div>
+          <div class="net-reads status-foot">
+            <span>NODE <strong id="footNode">WEB 0x7F</strong></span>
+            <span>VOICE <strong>BROWSER</strong></span>
+          </div>
+        </div>
+      </section>
 
       <footer class="telemetry">
         <div class="telemetry-group">
@@ -263,7 +479,7 @@
         <div class="telemetry-group">
           <span>Voice browser</span>
           <span class="telemetry-sep">//</span>
-          <span id="footVersion">v1.3.0</span>
+          <span id="footVersion">v1.4.0</span>
         </div>
       </footer>
     </div>
@@ -294,6 +510,15 @@
                 Chat works with no key. For open-ended answers, JARVIS uses OpenAI. In Freebuff, open Sites, pick J.A.R.V.I.S., open
                 Secrets, and add <strong>OPENAI_API_KEY</strong>. The key stays on the server and never reaches the page. Never send a
                 key in chat.
+              </p>
+            </div>
+
+            <div class="settings-group">
+              <h3>Music</h3>
+              <p class="settings-note">
+                The browser cannot see or control music in other apps like Spotify or YouTube. It can play and control audio inside this
+                page. Tap <strong>Play demo</strong> in the Now Playing panel, then say "skip", "pause", "next song", "previous song", or
+                "stop the music". On the desktop app, JARVIS shows the song that is playing and sends the Windows media keys.
               </p>
             </div>
 
@@ -340,8 +565,8 @@
             <div class="settings-group">
               <h3>What needs the desktop app</h3>
               <p class="settings-note">
-                Opening apps like Steam, reading your PC files, PC controls, and Gmail need the JARVIS desktop app. The web copy says so
-                in one short line when you ask.
+                Opening apps like Steam, reading your PC files, PC controls, Gmail, and seeing or controlling music in other apps need the
+                JARVIS desktop app. The web copy says so in one short line when you ask.
               </p>
             </div>
 
@@ -354,7 +579,7 @@
           </div>
         </div>
         <div class="settings-foot">
-          <span class="settings-foot-status">J.A.R.V.I.S. web · v1.3.0</span>
+          <span class="settings-foot-status">J.A.R.V.I.S. web · v1.4.0</span>
           <div class="settings-foot-actions">
             <button id="infoCloseBtn" type="button" class="btn">Close</button>
           </div>

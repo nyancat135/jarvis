@@ -88,6 +88,77 @@ class OfflineRouterTest {
     }
 
     @Test
+    fun controlsMusic() {
+        assertEquals(Command.MediaNext, OfflineRouter.parse("skip"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("skip song"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("skip track"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("skip this song"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("skip this track"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("next song"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("next track"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("next"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("play next"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("play next song"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("play next track"))
+        assertEquals(Command.MediaNext, OfflineRouter.parse("Jarvis, skip this song please."))
+
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("previous"))
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("previous song"))
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("previous track"))
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("prev"))
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("prev song"))
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("prev track"))
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("go back a song"))
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("go back a track"))
+        assertEquals(Command.MediaPrevious, OfflineRouter.parse("last song"))
+
+        assertEquals(Command.MediaPause, OfflineRouter.parse("pause"))
+        assertEquals(Command.MediaPause, OfflineRouter.parse("pause music"))
+        assertEquals(Command.MediaPause, OfflineRouter.parse("pause the music"))
+        assertEquals(Command.MediaPause, OfflineRouter.parse("pause song"))
+        assertEquals(Command.MediaPause, OfflineRouter.parse("pause the song"))
+        assertEquals(Command.MediaPause, OfflineRouter.parse("pause playback"))
+
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("play"))
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("play music"))
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("play the music"))
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("resume"))
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("resume music"))
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("resume the music"))
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("resume playback"))
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("continue music"))
+        assertEquals(Command.MediaPlay, OfflineRouter.parse("unpause please"))
+
+        assertEquals(Command.MediaStop, OfflineRouter.parse("stop"))
+        assertEquals(Command.MediaStop, OfflineRouter.parse("stop music"))
+        assertEquals(Command.MediaStop, OfflineRouter.parse("stop the music"))
+        assertEquals(Command.MediaStop, OfflineRouter.parse("stop the song"))
+        assertEquals(Command.MediaStop, OfflineRouter.parse("stop playback"))
+        assertEquals(Command.MediaStop, OfflineRouter.parse("music off"))
+        assertEquals(Command.MediaStop, OfflineRouter.parse("turn off music"))
+        assertEquals(Command.MediaStop, OfflineRouter.parse("turn off the music"))
+
+        assertEquals(Command.MediaStatus, OfflineRouter.parse("what's playing"))
+        assertEquals(Command.MediaStatus, OfflineRouter.parse("what is playing"))
+        assertEquals(Command.MediaStatus, OfflineRouter.parse("what song is this"))
+        assertEquals(Command.MediaStatus, OfflineRouter.parse("what's this song"))
+        assertEquals(Command.MediaStatus, OfflineRouter.parse("what music is playing"))
+        assertEquals(Command.MediaStatus, OfflineRouter.parse("now playing"))
+        assertEquals(Command.MediaStatus, OfflineRouter.parse("current song"))
+        assertEquals(Command.MediaStatus, OfflineRouter.parse("current track"))
+    }
+
+    @Test
+    fun mediaPhrasesDoNotBreakOtherCommands() {
+        assertEquals(Command.StopTalking, OfflineRouter.parse("stop talking"))
+        assertEquals(Command.OpenApp("spotify"), OfflineRouter.parse("open spotify"))
+        assertEquals(Command.SetVolume(40), OfflineRouter.parse("set volume to 40"))
+        assertEquals(Command.Mute, OfflineRouter.parse("mute"))
+        assertNull(OfflineRouter.parse("play something on youtube"))
+        assertNull(OfflineRouter.parse("play a game of chess with me"))
+    }
+
+    @Test
     fun smallTalk() {
         assertEquals(Command.Greeting, OfflineRouter.parse("hello"))
         assertEquals(Command.Greeting, OfflineRouter.parse("hey Jarvis"))

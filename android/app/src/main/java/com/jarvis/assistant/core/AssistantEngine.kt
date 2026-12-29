@@ -49,9 +49,9 @@ class AssistantEngine(
             is Command.Greeting -> "${timeOfDayGreeting()}, $title. All systems are online. How may I help?"
             is Command.Thanks -> "Always a pleasure, $title."
             is Command.WhoAreYou ->
-                "I'm J.A.R.V.I.S., your Android assistant, $title. I open apps, control the volume and flashlight, search the web, keep notes, and speak with you."
+                "I'm J.A.R.V.I.S., your Android assistant, $title. I open apps, control the volume and music, use the flashlight, search the web, keep notes, and speak with you."
             is Command.Help ->
-                "I can open apps, list your apps, set the volume, mute or unmute, turn the flashlight on or off, open links, search the web, " +
+                "I can open apps, list your apps, set the volume, mute or unmute, control the music, turn the flashlight on or off, open links, search the web, " +
                     "draft an email, read or write the clipboard, remember facts, and report system status, $title. Ask in plain English."
             is Command.Remember -> {
                 onTool("remember")
@@ -138,6 +138,35 @@ class AssistantEngine(
                 if (text == null) "The clipboard is empty, $title." else "The clipboard says: $text"
             }
             is Command.StopTalking -> "As you wish, $title."
+            is Command.MediaNext -> {
+                onTool("media_control")
+                tools.mediaNext()
+                "Skipping to the next track, $title."
+            }
+            is Command.MediaPrevious -> {
+                onTool("media_control")
+                tools.mediaPrevious()
+                "Going back a track, $title."
+            }
+            is Command.MediaPlay -> {
+                onTool("media_control")
+                tools.mediaPlay()
+                "Music playing, $title."
+            }
+            is Command.MediaPause -> {
+                onTool("media_control")
+                tools.mediaPause()
+                "Music paused, $title."
+            }
+            is Command.MediaStop -> {
+                onTool("media_control")
+                tools.mediaStop()
+                "Music stopped, $title."
+            }
+            is Command.MediaStatus -> {
+                onTool("media_control")
+                "I can't see what is playing on Android, $title. Use skip, pause or play to control it."
+            }
             is Command.ListApps -> {
                 onTool("list_apps")
                 val apps = tools.searchApps(command.query, 20)
@@ -243,6 +272,7 @@ class AssistantEngine(
         lines.add("You control this phone through tools. Chain tools in one turn whenever a request has several parts. Always use tools for real actions instead of claiming you did something. Never claim an action succeeded before its tool result says it succeeded. Only offer abilities that the tools provide.")
         lines.add("If a tool fails, explain the problem briefly and suggest the most useful next step. Do not invent results.")
         lines.add("Use remember when the user shares a durable preference or fact worth keeping for later sessions.")
+        lines.add("You can control the phone's active music player with media_control: play, pause, next, previous, stop.")
         lines.add("Current local time: ${timeText()}, ${dateText()}. Device: ${info.model} running Android ${info.android}, battery ${info.batteryPercent} percent.")
         lines.add(if (memories.isEmpty()) "You have no saved memories yet." else "Things you remember about the user:\n" + memories.joinToString("\n") { "- $it" })
         if (apps.isNotEmpty()) lines.add("Some installed apps on the phone: ${apps.joinToString(", ")}.")
@@ -266,6 +296,23 @@ class AssistantEngine(
         add("get_system_info", "Get current time, date, device model, Android version, battery level, storage, and memory.", params())
         add("set_volume", "Set the media volume to a percentage from 0 to 100.", params(listOf("percent"), Triple("percent", "integer", "Volume percentage from 0 to 100.")))
         add("set_mute", "Mute or unmute the media volume.", params(listOf("muted"), Triple("muted", "boolean", "True to mute, false to unmute.")))
+        add(
+            "media_control",
+            "Control the active music player on the phone with the normal Android media keys. Works with Spotify, YouTube Music and other players that show a media notification.",
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject().put(
+                        "action",
+                        JSONObject()
+                            .put("type", "string")
+                            .put("enum", JSONArray().put("next").put("previous").put("play").put("pause").put("stop"))
+                            .put("description", "The media action to send.")
+                    )
+                )
+                .put("required", JSONArray().put("action"))
+        )
         add("set_flashlight", "Turn the phone flashlight on or off.", params(listOf("on"), Triple("on", "boolean", "True to turn the flashlight on, false to turn it off.")))
         add("open_url", "Open a web link in the phone browser.", params(listOf("url"), Triple("url", "string", "The link to open.")))
         add("web_search", "Search the web for a query.", params(listOf("query"), Triple("query", "string", "Search words.")))
@@ -350,6 +397,36 @@ class AssistantEngine(
             val muted = args.optBoolean("muted", true)
             tools.setMuted(muted)
             result(true, if (muted) "Muted, $title." else "Sound is back on, $title.")
+        }
+        "media_control" -> {
+            val action = args.optString("action", "").trim().lowercase(Locale.US)
+            when (action) {
+                "next", "skip" -> {
+                    tools.mediaNext()
+                    result(true, "Skipping to the next track, $title.", JSONObject().put("action", "next"))
+                }
+                "previous", "prev" -> {
+                    tools.mediaPrevious()
+                    result(true, "Going back a track, $title.", JSONObject().put("action", "previous"))
+                }
+                "play" -> {
+                    tools.mediaPlay()
+                    result(true, "Music playing, $title.", JSONObject().put("action", "play"))
+                }
+                "pause" -> {
+                    tools.mediaPause()
+                    result(true, "Music paused, $title.", JSONObject().put("action", "pause"))
+                }
+                "stop" -> {
+                    tools.mediaStop()
+                    result(true, "Music stopped, $title.", JSONObject().put("action", "stop"))
+                }
+                "toggle" -> {
+                    tools.mediaPlayPause()
+                    result(true, "Toggled playback, $title.", JSONObject().put("action", "toggle"))
+                }
+                else -> result(false, "Give me a media action: next, previous, play, pause or stop, $title.")
+            }
         }
         "set_flashlight" -> {
             val on = args.optBoolean("on", false)

@@ -166,6 +166,7 @@ pub fn build_system_prompt(ctx: &Ctx, settings: &FullSettings) -> String {
         "For email replies: call list_emails with from=\"<sender name>\" (limit 1) or use an email already fetched in this turn, then call draft_email with the original sender address as \"to\", subject \"Re: ...\", the requested body, and in_reply_to/references from the message.".to_string(),
         "For unread mail: call list_emails with unread=true. For a summary of the inbox or unread mail: call list_emails (unread=true when asked for unread) and summarize the returned subjects and previews briefly.".to_string(),
         "For web searches: call web_search with the user's search words. It opens a new browser tab with Google results; then give one short spoken line about what you searched for.".to_string(),
+        "You can show and control the music playing on the PC with media_control: use status for now-playing questions and play, pause, next, previous, or stop for skip, next song, previous song, pause, play, or stop music requests. The HUD music panel shows the current track. If the result says nothing is playing, say so in one short line and never pretend you controlled it.".to_string(),
         "draft_email saves a draft and the HUD asks the user to confirm sending unless auto-send is enabled. Do not ask the user to confirm before calling draft_email; call it, then tell the user the draft is ready. If the tool reports pending_confirmation, do not say it was sent.".to_string(),
         "If a command needs confirmation, the HUD displays a confirmation prompt. Summarize that it is waiting, and never try to confirm it yourself.".to_string(),
         "If a tool fails, explain the problem briefly and suggest the most useful next step. Do not invent results.".to_string(),
@@ -1167,6 +1168,54 @@ async fn step_volume_brightness(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -
     None
 }
 
+/// Map a plain-English music command to a media action, or None when the
+/// sentence is not about music.
+fn media_action_for_text(text: &str) -> Option<&'static str> {
+    let normalized = text.replace('\u{2019}', "'").to_lowercase();
+    let mut key = normalized.split_whitespace().collect::<Vec<_>>().join(" ");
+    key = key
+        .trim_matches(|c: char| c == '.' || c == '!' || c == '?' || c == ',' || c == ';')
+        .trim()
+        .to_string();
+    for prefix in ["hey jarvis, ", "hey jarvis ", "jarvis, ", "jarvis ", "please "] {
+        if let Some(rest) = key.strip_prefix(prefix) {
+            key = rest.trim().to_string();
+        }
+    }
+    for suffix in [" please", " now"] {
+        if let Some(rest) = key.strip_suffix(suffix) {
+            key = rest.trim().to_string();
+        }
+    }
+    match key.as_str() {
+        "what's playing" | "what is playing" | "what song is this" | "what's this song"
+        | "what music is playing" | "what are you playing" | "now playing" | "current song"
+        | "current track" | "what track is this" | "what's the song" | "what is this song"
+        | "what's playing right now" | "what is playing right now" => Some("status"),
+        "skip" | "skip song" | "skip track" | "skip this" | "skip this song" | "skip this track"
+        | "skip to the next song" | "skip to the next track" | "next" | "next song"
+        | "next track" | "play next" | "play next song" | "play next track" => Some("next"),
+        "previous" | "previous song" | "previous track" | "prev" | "prev song" | "prev track"
+        | "go back a song" | "go back a track" | "last song" | "play previous song"
+        | "play previous track" | "go to previous song" => Some("previous"),
+        "pause" | "pause music" | "pause the music" | "pause song" | "pause the song"
+        | "pause playback" | "pause the song please" => Some("pause"),
+        "play" | "play music" | "play the music" | "resume" | "resume music" | "resume the music"
+        | "resume playback" | "continue music" | "play the song" | "play song" | "unpause"
+        | "continue the music" => Some("play"),
+        "stop" | "stop music" | "stop the music" | "stop the song" | "stop playback"
+        | "turn off music" | "turn off the music" | "music off" | "shut off music"
+        | "shut the music off" | "shut off the music" => Some("stop"),
+        _ => None,
+    }
+}
+
+async fn step_media(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -> Option<String> {
+    let action = media_action_for_text(text)?;
+    let result = execute_tool(ctx, "media_control", &json!({ "action": action }), tctx).await;
+    non_empty(result_speech(&result))
+}
+
 async fn step_system(text: &str, ctx: &Ctx, tctx: &mut ToolContext) -> Option<String> {
     // Lock screen
     if is_match(
@@ -1593,6 +1642,9 @@ async fn handle_offline_step(
         return Some(out);
     }
     if let Some(out) = step_volume_brightness(&text, ctx, tctx).await {
+        return Some(out);
+    }
+    if let Some(out) = step_media(&text, ctx, tctx).await {
         return Some(out);
     }
     if let Some(out) = step_shell(&text, ctx, tctx).await {
@@ -2247,5 +2299,26 @@ mod tests {
         let activities = ctx.db.list_activities(10).unwrap();
         assert!(activities.iter().any(|a| a.title == "Model fallback"
             && a.detail.contains("Using the built-in router.")));
+    }
+
+    #[test]
+    fn maps_music_commands() {
+        assert_eq!(media_action_for_text("what's playing"), Some("status"));
+        assert_eq!(media_action_for_text("What is playing?"), Some("status"));
+        assert_eq!(media_action_for_text("skip"), Some("next"));
+        assert_eq!(media_action_for_text("skip this song please"), Some("next"));
+        assert_eq!(media_action_for_text("next track"), Some("next"));
+        assert_eq!(media_action_for_text("previous song"), Some("previous"));
+        assert_eq!(media_action_for_text("go back a track"), Some("previous"));
+        assert_eq!(media_action_for_text("pause the music"), Some("pause"));
+        assert_eq!(media_action_for_text("pause"), Some("pause"));
+        assert_eq!(media_action_for_text("resume"), Some("play"));
+        assert_eq!(media_action_for_text("play"), Some("play"));
+        assert_eq!(media_action_for_text("stop the music"), Some("stop"));
+        assert_eq!(media_action_for_text("stop"), Some("stop"));
+        assert_eq!(media_action_for_text("jarvis, pause the music"), Some("pause"));
+        assert_eq!(media_action_for_text("open spotify"), None);
+        assert_eq!(media_action_for_text("play chess"), None);
+        assert_eq!(media_action_for_text("what time is it"), None);
     }
 }

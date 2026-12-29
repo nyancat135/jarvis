@@ -221,6 +221,18 @@ pub fn tool_definitions() -> Value {
         {
             "type": "function",
             "function": {
+                "name": "media_control",
+                "description": "Show what music is playing on the PC and control it. Use status for now-playing questions; use play, pause, next, previous, or stop to control the current player such as Spotify or a browser video. Use this for skip, next song, previous song, pause, play, or stop the music requests. Never claim music is playing or controlled unless the result says so.",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "action": { "type": "string", "enum": ["status", "play", "pause", "next", "previous", "stop", "toggle"], "description": "status shows what is playing; the others control the current media session." } },
+                    "required": ["action"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
                 "name": "set_brightness",
                 "description": "Raise, lower, or set display brightness.",
                 "parameters": {
@@ -649,6 +661,35 @@ async fn handle_set_volume(ctx: &Ctx, args: &Value) -> Value {
         "ok": false,
         "speech": format!("I couldn't change the volume, sir. {}", detail),
         "data": { "error": detail }
+    })
+}
+
+async fn handle_media_control(ctx: &Ctx, args: &Value) -> Value {
+    let requested = args.get("action").and_then(|v| v.as_str()).unwrap_or("status");
+    let action = crate::media::normalize_action(if requested.trim().is_empty() { "status" } else { requested });
+    let result = crate::media::control(action).await;
+    let ok = result.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
+    let speech = value_text(result.get("speech"));
+    let speech = if speech.is_empty() { "I couldn't control the music, sir.".to_string() } else { speech };
+    let status = result.get("status").cloned().unwrap_or_else(|| json!({}));
+    let title = if ok {
+        if action == "status" { "Music status".to_string() } else { format!("Music {}", action) }
+    } else {
+        "Music control failed".to_string()
+    };
+    let detail = system::one_line(&speech, 180);
+    log_activity_meta(
+        ctx,
+        "system",
+        &title,
+        &detail,
+        if ok { "ok" } else { "error" },
+        json!({ "action": action, "status": status }),
+    );
+    json!({
+        "ok": ok,
+        "speech": speech,
+        "data": { "action": action, "status": status }
     })
 }
 
@@ -1106,6 +1147,7 @@ async fn run_handler(
         "summarize_thread" => handle_summarize_thread(ctx, args).await,
         "draft_email" => handle_draft_email(ctx, args, settings).await,
         "set_volume" => handle_set_volume(ctx, args).await,
+        "media_control" => handle_media_control(ctx, args).await,
         "set_brightness" => handle_set_brightness(ctx, args).await,
         "lock_screen" => handle_lock_screen(ctx).await,
         "take_screenshot" => handle_take_screenshot(ctx).await,
@@ -1134,6 +1176,7 @@ pub fn tool_names() -> Vec<&'static str> {
         "summarize_thread",
         "draft_email",
         "set_volume",
+        "media_control",
         "set_brightness",
         "lock_screen",
         "take_screenshot",
@@ -1249,11 +1292,12 @@ mod tests {
     #[test]
     fn definitions_and_names_match_node_backend() {
         let names = tool_names();
-        assert_eq!(names.len(), 20);
+        assert_eq!(names.len(), 21);
         let defs = tool_definitions();
         let array = defs.as_array().expect("definitions array");
-        assert_eq!(array.len(), 20);
+        assert_eq!(array.len(), 21);
         assert!(names.contains(&"web_search"));
+        assert!(names.contains(&"media_control"));
         let defined: Vec<String> = array
             .iter()
             .map(|d| d["function"]["name"].as_str().unwrap_or("").to_string())

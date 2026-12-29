@@ -14,6 +14,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.view.KeyEvent
 import java.util.Locale
 
 data class AppEntry(val label: String, val packageName: String)
@@ -33,7 +34,7 @@ data class DeviceInfo(
     val totalRamGb: String,
 )
 
-/** Real actions on the phone: apps, volume, flashlight, links, mail drafts, clipboard. */
+/** Real actions on the phone: apps, volume, music keys, flashlight, links, mail drafts, clipboard. */
 class DeviceTools(private val context: Context) {
     private val packageManager = context.packageManager
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -157,6 +158,40 @@ class DeviceTools(private val context: Context) {
         } catch (_: Exception) {
             // Ignore.
         }
+    }
+
+    /** Send one media key to the active music player through AudioManager. */
+    private fun sendMediaKey(keyCode: Int) {
+        try {
+            audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        } catch (_: Exception) {
+            // No active media session, or the device blocks key injection.
+        }
+    }
+
+    fun mediaNext() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+    }
+
+    fun mediaPrevious() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+    }
+
+    fun mediaPlayPause() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+    }
+
+    fun mediaPlay() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+    }
+
+    fun mediaPause() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+    }
+
+    fun mediaStop() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_STOP)
     }
 
     fun setTorch(on: Boolean): Boolean {
