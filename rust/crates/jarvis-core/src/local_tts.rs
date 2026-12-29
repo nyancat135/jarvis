@@ -168,6 +168,7 @@ impl LocalTts {
 
         self.stop();
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let script = speech_script(lang);
         let mut child = Command::new("powershell.exe")
             .args([
                 "-NoProfile",
@@ -175,7 +176,7 @@ impl LocalTts {
                 "-ExecutionPolicy",
                 "Bypass",
                 "-Command",
-                &speech_script(lang),
+                script.as_str(),
             ])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
