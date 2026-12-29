@@ -2322,16 +2322,40 @@ mod tests {
                 "llmModel": "test-model"
             }),
         );
-        let result = process_message(&ctx, "what time is it", "text").await.unwrap();
+        // An open-ended request still reaches the model, fails, and falls back.
+        let result = process_message(&ctx, "please make me a sandwich", "text").await.unwrap();
         assert_eq!(result["provider"], "offline-fallback");
         assert_eq!(
             result["warning"],
             "Could not reach the language model at the local Ollama server."
         );
-        assert!(result["message"]["content"].as_str().unwrap_or("").starts_with("It's "));
+        assert!(result["message"]["content"]
+            .as_str()
+            .unwrap_or("")
+            .starts_with("I didn't catch an offline command"));
         let activities = ctx.db.list_activities(10).unwrap();
         assert!(activities.iter().any(|a| a.title == "Model fallback"
             && a.detail.contains("Using the built-in router.")));
+    }
+
+    #[tokio::test]
+    async fn everyday_command_skips_the_model() {
+        let ctx = test_ctx("llm-fast");
+        update_settings(
+            &ctx.db,
+            &ctx.events,
+            &json!({
+                "llmProvider": "ollama",
+                "llmBaseUrl": "http://127.0.0.1:9/v1",
+                "llmModel": "test-model"
+            }),
+        );
+        let result = process_message(&ctx, "what time is it", "text").await.unwrap();
+        assert_eq!(result["provider"], "offline");
+        assert!(result["warning"].is_null());
+        assert!(result["message"]["content"].as_str().unwrap_or("").starts_with("It's "));
+        let activities = ctx.db.list_activities(10).unwrap();
+        assert!(!activities.iter().any(|a| a.title == "Model fallback"));
     }
 
     #[test]
