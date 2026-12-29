@@ -25,20 +25,19 @@ class AssistantEngine(
     fun chat(input: String, onTool: (String) -> Unit = {}): String {
         val clean = input.trim()
         if (clean.isEmpty()) return "Yes, $title?"
+        // Everyday commands skip the model, so they answer at once.
+        val offline = runOffline(clean, onTool)
+        if (offline != null) return offline
         if (settings.llmEnabled) {
             try {
                 val reply = runLlm(onTool)
                 if (!reply.isNullOrBlank()) return sanitize(reply)
             } catch (e: Exception) {
-                val offline = runOffline(clean, onTool)
-                if (offline != null) return offline
                 return "I couldn't reach the language model, $title. ${e.message ?: "Check the connection and the model settings."}".trim()
             }
         }
-        return runOffline(clean, onTool) ?: (
-            "I didn't catch a command I can run offline, $title. Connect an OpenAI-compatible model in Settings for open-ended requests, " +
-                "or ask me to open an app, set the volume, use the flashlight, remember a fact, or search the web."
-            )
+        return "I didn't catch a command I can run offline, $title. Connect an OpenAI-compatible model in Settings for open-ended requests, " +
+            "or ask me to open an app, set the volume, use the flashlight, remember a fact, or search the web."
     }
 
     /* ── Built-in offline router ─────────────────────────────────────────── */

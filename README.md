@@ -26,7 +26,7 @@ J.A.R.V.I.S. lives in your system tray, starts with your session, and listens fr
 - **Stark diagnostics.** The HUD has a near-black and glowing blue Stark Industries diagnostic look: huge gray italic title, central arc reactor dial with tick rings, radial blue and yellow bars and an orange core, a RUNNING gauge, SUIT DIAGNOSTICS body wireframe with meters and EKG and EEG waves, GPU1 to GPU8 charts, a blue SYSTEM ONLINE banner with ALL SYSTEMS OPERATIONAL above it, a world map, places table, network traffic, status panels and a recycle bin readout. On the desktop app these panels show real time, date and PC data where it is easy to read.
 - **Shell and memory.** Runs shell commands, asks for confirmation before anything destructive, and keeps facts between sessions ("remember that my favorite editor is VS Code").
 
-A built-in router handles everyday commands with no model and no key. Connect an OpenAI-compatible API or local Ollama when you want open-ended conversation and multi-step tool calls.
+A built-in router handles everyday commands first, so they answer at once with no model and no key, even when a model is connected. Connect an OpenAI-compatible API or local Ollama when you want open-ended conversation and multi-step tool calls.
 
 ## A voice worth listening to
 

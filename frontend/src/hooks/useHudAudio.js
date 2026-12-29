@@ -267,6 +267,12 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
         return speakLocal(text, token, 'The browser has no speech voice. Using the system voice.', notify);
       }
       if (!voicesRef.current.length) loadVoices();
+      const desktop = typeof window !== 'undefined' && !!window.jarvisDesktop;
+      // The desktop app has a local system voice. Skip the slow wait for a
+      // browser voice when the WebView has none, so speech starts quickly.
+      if (desktop && !voicesRef.current.length) {
+        return speakLocal(text, token, 'The browser has no speech voice. Using the system voice.', notify);
+      }
       const voice = attempt.useDefaultVoice ? null : pickBrowserVoice(voicesRef.current);
       const chunks = chunkSpeech(text);
       let finished = false;
@@ -381,8 +387,8 @@ export function useHudAudio({ onSpeakingStart, onSpeakingEnd, onFallback, onErro
             }
             startTimer = setTimeout(() => {
               if (!finished && token === tokenRef.current && !started) tryLocal('no-start');
-            }, 1400);
-          }, 1700);
+            }, desktop ? 500 : 1400);
+          }, desktop ? 700 : 1700);
         }
       };
 

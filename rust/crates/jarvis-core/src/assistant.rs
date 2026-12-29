@@ -1664,33 +1664,61 @@ struct TurnOutcome {
     provider: String,
 }
 
+/// Fast path for a single everyday command. Returns `None` when the message
+/// needs the language model, so it can skip the model round trip.
+async fn try_offline_turn(
+    ctx: &Ctx,
+    clean: &str,
+    tctx: &mut ToolContext,
+) -> Option<TurnOutcome> {
+    let steps = split_command_chain(clean);
+    if steps.len() != 1 {
+        return None;
+    }
+    let spoken = handle_offline_step(&steps[0], ctx, tctx, true).await?;
+    if spoken.is_empty() {
+        return None;
+    }
+    Some(TurnOutcome {
+        content: sanitize_spoken_text(&spoken),
+        provider: "offline".to_string(),
+    })
+}
+
 async fn run_offline_turn(
     ctx: &Ctx,
     clean: &str,
     tctx: &mut ToolContext,
     note: &str,
 ) -> TurnOutcome {
+    if let Some(mut outcome) = try_offline_turn(ctx, clean, tctx).await {
+        if !note.is_empty() {
+            outcome.provider = "offline-fallback".to_string();
+        }
+        return outcome;
+    }
     let steps = split_command_chain(clean);
-    let mut outputs: Vec<String> = Vec::new();
-    for (index, step) in steps.iter().enumerate() {
-        if let Some(spoken) = handle_offline_step(step, ctx, tctx, steps.len() == 1).await {
-            if !spoken.is_empty() {
-                outputs.push(spoken);
+    if steps.len() > 1 {
+        let mut outputs: Vec<String> = Vec::new();
+        for step in steps.iter() {
+            if let Some(spoken) = handle_offline_step(step, ctx, tctx, false).await {
+                if !spoken.is_empty() {
+                    outputs.push(spoken);
+                }
             }
         }
-        let _ = index;
+        if !outputs.is_empty() {
+            let joined = outputs.join(" ");
+            return TurnOutcome {
+                content: sanitize_spoken_text(&joined),
+                provider: if note.is_empty() { "offline" } else { "offline-fallback" }.to_string(),
+            };
+        }
     }
-    if outputs.is_empty() {
-        return TurnOutcome {
-            content: "I didn't catch an offline command I can run, sir. Connect a local model or API in Settings for open-ended requests, or ask me to open an app, check email, take a screenshot, or control the system."
-                .to_string(),
-            provider: "offline".to_string(),
-        };
-    }
-    let joined = outputs.join(" ");
     TurnOutcome {
-        content: sanitize_spoken_text(&joined),
-        provider: if note.is_empty() { "offline" } else { "offline-fallback" }.to_string(),
+        content: "I didn't catch an offline command I can run, sir. Connect a local model or API in Settings for open-ended requests, or ask me to open an app, check email, take a screenshot, or control the system."
+            .to_string(),
+        provider: "offline".to_string(),
     }
 }
 
@@ -1961,25 +1989,30 @@ pub async fn process_message(ctx: &Ctx, raw_text: &str, source: &str) -> Result<
     let turn: TurnOutcome;
 
     if llm.provider != "offline" && llm.configured {
-        match run_llm_turn(&clean, &history, &settings, ctx, &mut tctx, &llm).await {
-            Ok(outcome) => turn = outcome,
-            Err(error) => {
-                let warn = one_line(
-                    if error.is_empty() { "Language model failed" } else { &error },
-                    200,
-                );
-                warning = Some(warn.clone());
-                log_activity_meta(
-                    ctx,
-                    "assistant",
-                    "Model fallback",
-                    &format!("{} Using the built-in router.", warn),
-                    "error",
-                    json!({}),
-                );
-                let mut outcome = run_offline_turn(ctx, &clean, &mut tctx, &warn).await;
-                outcome.provider = "offline-fallback".to_string();
-                turn = outcome;
+        // Everyday commands skip the model, so they answer at once.
+        if let Some(outcome) = try_offline_turn(ctx, &clean, &mut tctx).await {
+            turn = outcome;
+        } else {
+            match run_llm_turn(&clean, &history, &settings, ctx, &mut tctx, &llm).await {
+                Ok(outcome) => turn = outcome,
+                Err(error) => {
+                    let warn = one_line(
+                        if error.is_empty() { "Language model failed" } else { &error },
+                        200,
+                    );
+                    warning = Some(warn.clone());
+                    log_activity_meta(
+                        ctx,
+                        "assistant",
+                        "Model fallback",
+                        &format!("{} Using the built-in router.", warn),
+                        "error",
+                        json!({}),
+                    );
+                    let mut outcome = run_offline_turn(ctx, &clean, &mut tctx, &warn).await;
+                    outcome.provider = "offline-fallback".to_string();
+                    turn = outcome;
+                }
             }
         }
     } else {

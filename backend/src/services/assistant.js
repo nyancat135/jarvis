@@ -602,8 +602,7 @@ async function handleOfflineStep(step, ctx, isSingle) {
   return null;
 }
 
-async function runOfflineTurn(clean, ctx, { note = '' } = {}) {
-  const steps = splitCommandChain(clean);
+async function collectOfflineSteps(steps, ctx) {
   const outputs = [];
   for (let i = 0; i < steps.length; i += 1) {
     let spoken;
@@ -614,17 +613,37 @@ async function runOfflineTurn(clean, ctx, { note = '' } = {}) {
     }
     if (spoken) outputs.push(spoken);
   }
-  if (!outputs.length) {
-    return {
-      content:
-        "I didn't catch an offline command I can run, sir. Connect a local model or API in Settings for open-ended requests, or ask me to open an app, check email, take a screenshot, or control the system.",
-      provider: 'offline',
-    };
+  return outputs;
+}
+
+/** Fast path for a single everyday command. Returns null when the model is needed. */
+async function tryOfflineTurn(clean, ctx) {
+  const steps = splitCommandChain(clean);
+  if (steps.length !== 1) return null;
+  const outputs = await collectOfflineSteps(steps, ctx);
+  if (!outputs.length) return null;
+  return { content: sanitizeSpokenText(outputs.join(' ')), provider: 'offline' };
+}
+
+async function runOfflineTurn(clean, ctx, { note = '' } = {}) {
+  const steps = splitCommandChain(clean);
+  let outputs = [];
+  if (steps.length === 1) {
+    const quick = await tryOfflineTurn(clean, ctx);
+    if (quick) return quick;
+  } else {
+    outputs = await collectOfflineSteps(steps, ctx);
+    if (outputs.length) {
+      return {
+        content: sanitizeSpokenText(outputs.join(' ')),
+        provider: note ? 'offline-fallback' : 'offline',
+      };
+    }
   }
-  const joined = outputs.join(' ');
   return {
-    content: sanitizeSpokenText(joined),
-    provider: note ? 'offline-fallback' : 'offline',
+    content:
+      "I didn't catch an offline command I can run, sir. Connect a local model or API in Settings for open-ended requests, or ask me to open an app, check email, take a screenshot, or control the system.",
+    provider: 'offline',
   };
 }
 
@@ -769,13 +788,19 @@ export async function processMessage(rawText, { source = 'text' } = {}) {
   let warning = null;
 
   if (llm.provider !== 'offline' && llm.configured) {
-    try {
-      turn = await runLlmTurn(clean, history, settings, ctx, llm);
-    } catch (error) {
-      warning = oneLine(error.message || 'Language model failed', 200);
-      logActivity({ type: 'assistant', title: 'Model fallback', detail: `${warning} Using the built-in router.`, status: 'error' });
-      turn = await runOfflineTurn(clean, ctx, { note: warning });
-      turn.provider = 'offline-fallback';
+    // Everyday commands skip the model, so they answer at once.
+    const quick = await tryOfflineTurn(clean, ctx);
+    if (quick) {
+      turn = quick;
+    } else {
+      try {
+        turn = await runLlmTurn(clean, history, settings, ctx, llm);
+      } catch (error) {
+        warning = oneLine(error.message || 'Language model failed', 200);
+        logActivity({ type: 'assistant', title: 'Model fallback', detail: `${warning} Using the built-in router.`, status: 'error' });
+        turn = await runOfflineTurn(clean, ctx, { note: warning });
+        turn.provider = 'offline-fallback';
+      }
     }
   } else {
     if (llm.provider !== 'offline' && !llm.configured) {

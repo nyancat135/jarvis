@@ -5,7 +5,7 @@
  * site secret, open-ended answers use OpenAI. The key never goes to the page.
  */
 
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
