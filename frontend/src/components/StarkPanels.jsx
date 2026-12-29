@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
   Music,
   Pause,
   Play,
@@ -8,8 +7,6 @@ import {
   SkipBack,
   SkipForward,
   Square,
-  Trash2,
-  Wifi,
 } from 'lucide-react';
 
 /* ── Shared helpers ─────────────────────────────────────────────────────── */
@@ -33,10 +30,14 @@ function sparkPoints(seed, t, count = 26, base = 50, amp = 30) {
   const pts = [];
   for (let i = 0; i < count; i += 1) {
     const x = (i / (count - 1)) * 100;
-    const y = 34 - (wave(seed + i * 0.31, t, base, amp, 2.2) / 100) * 30;
+    const y = 25 - (wave(seed + i * 0.31, t, base, amp, 2.2) / 100) * 22;
     pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
   }
   return pts.join(' ');
+}
+
+function areaPoints(pts) {
+  return `0,26 ${pts} 100,26`;
 }
 
 /* ── Left: RUNNING gauge + SUIT DIAGNOSTICS ─────────────────────────────── */
@@ -59,6 +60,9 @@ export function DiagnosticsPanel({ stateLabel = 'System online', caption = '' })
 
   return (
     <section className="diag-panel" aria-label="Suit diagnostics">
+      <div className="diag-rail" aria-hidden="true">
+        <span>SUIT DIAGNOSTICS</span>
+      </div>
       <div className="diag-top">
         <div className={`run-gauge ${running ? 'is-hot' : ''}`} aria-hidden="true">
           <svg viewBox="0 0 120 120">
@@ -98,49 +102,76 @@ export function DiagnosticsPanel({ stateLabel = 'System online', caption = '' })
             <span className="mini-dot" />
           </div>
           <div className="suit-body">
-            <svg className="body-wire" viewBox="0 0 64 108" aria-hidden="true">
+            <svg className="body-wire" viewBox="0 0 100 112" aria-hidden="true">
+              <defs>
+                <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#5cb8ff" stopOpacity="0.26" />
+                  <stop offset="1" stopColor="#1b5fb8" stopOpacity="0.05" />
+                </linearGradient>
+              </defs>
+              <g className="bw-fill">
+                <path d="M42 24h16l12 5 12 16-8 5-7-9v15l-4 15H39l-4-15V41l-7 9-8-5 12-16z" />
+                <path d="M40 26h20l6 18-8 19H42l-8-19z" />
+                <path d="M39 71h22l-2 15-4 21h-4l-2-17-2 17h-4l-4-21z" />
+              </g>
               <g className="bw-frame">
-                <circle cx="32" cy="12" r="7.5" />
-                <path d="M32 20v24M32 25 17 36M32 25l15 11M20 30l-4 15M44 30l4 15" />
-                <path d="M22 44h20l3 14H19z" />
-                <path d="M32 44v14" />
-                <path d="M25 58l-2 25 4 16M39 58l2 25-4 16" />
-                <path d="M12 26l8-3M52 26l-8-3" />
-                <path d="M22 12h5M37 12h5M32 5v5" />
+                <circle cx="50" cy="13" r="8.5" />
+                <path d="M42 22h16l11 4 12 17-6 15-7-10 1 18-4 12H35l-4-12 1-18-7 10-6-15 12-17z" />
+                <path d="M50 24v42M35 35l15 5 15-5M35 47l15 4 15-4M36 58l14 3 14-3" />
+                <path d="M29 42l-5 15M71 42l5 15" />
+                <path d="M35 74h30l-2 17-5 18h-5l-3-19-3 19h-5l-5-18z" />
+                <path d="M50 74v18" />
+                <path d="M42 13h16M50 4v3" />
+              </g>
+              <g className="bw-grid">
+                <path d="M42 30h16M40 38h20M39 46h22M40 54h20M42 62h16" />
+                <path d="M50 28v40M42 36l8 6 8-6M42 52l8 5 8-5" />
+                <circle cx="43" cy="13" r="1" />
+                <circle cx="57" cy="13" r="1" />
+                <path d="M46 16c2 2 6 2 8 0" />
               </g>
               <g className="bw-core">
-                <circle cx="32" cy="34" r="4.6" />
-                <circle cx="32" cy="34" r="1.6" />
-                <path d="M32 26v3M32 39v3M24 34h3M37 34h3" />
+                <circle cx="50" cy="42" r="5.4" />
+                <circle cx="50" cy="42" r="2.1" />
+                <path d="M50 33v4M50 47v4M41 42h4M55 42h4" />
               </g>
+              <line className="bw-scan" x1="26" y1="10" x2="74" y2="10" />
             </svg>
-            <div className="meters">
-              {[
-                ['HEART', heart, 'bpm'],
-                ['O2', o2, '%'],
-                ['PWR', power, '%'],
-                ['CORE', core, '°'],
-                ['SYNC', sync, '%'],
-              ].map(([label, value, unit]) => (
-                <div className="meter" key={label}>
-                  <span className="meter-label">{label}</span>
-                  <div className="meter-bars" aria-hidden="true">
-                    {Array.from({ length: 4 }).map((_, i) => (
-                      <i key={i} className={i < Math.round((value / 100) * 4) ? 'is-on' : ''} />
-                    ))}
-                  </div>
-                  <span className="meter-value">
-                    {value}
-                    <small>{unit}</small>
-                  </span>
-                </div>
-              ))}
+            <div className="suit-overlay">
+              <span className="online-badge">ONLINE</span>
+              <strong className="online-state">SYSTEM ONLINE</strong>
             </div>
           </div>
-          <div className="suit-foot">
-            <span>SUIT INTEGRITY</span>
-            <strong>{Math.min(99, 94 + (tick % 3))}%</strong>
-          </div>
+        </div>
+      </div>
+
+      <div className="meter-deck">
+        <div className="meters">
+          {[
+            ['HEART', heart, 'bpm'],
+            ['O2', o2, '%'],
+            ['PWR', power, '%'],
+            ['CORE', core, '°'],
+            ['SYNC', sync, '%'],
+          ].map(([label, value, unit]) => (
+            <div className="meter" key={label}>
+              <span className="meter-label">{label}</span>
+              <div className="meter-bars" aria-hidden="true">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <i key={i} className={i < Math.round((value / 100) * 4) ? 'is-on' : ''} />
+                ))}
+              </div>
+              <span className="meter-value">
+                <b>{value}</b>
+                <small>{unit}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="suit-foot">
+          <span>SUIT INTEGRITY</span>
+          <strong>{Math.min(99, 94 + (tick % 3))}%</strong>
+          <i className="suit-ticks" aria-hidden="true" />
         </div>
       </div>
 
@@ -287,29 +318,61 @@ export function GpuRack() {
   }, []);
 
   return (
-    <section className="gpu-rack" aria-label="Compute diagnostics">
-      {Array.from({ length: 8 }).map((_, i) => {
-        const idx = i + 1;
-        const pct = Math.round(wave(idx * 3.1, t, i % 3 === 0 ? 46 : 28, 34, 2.4));
-        const temp = 42 + Math.round(wave(idx * 1.3, t, 44, 14, 1.2) * 0.25);
-        return (
-          <div className={`gpu-box ${pct > 70 ? 'is-hot' : ''}`} key={idx}>
-            <span className="gpu-tag">GPU{idx}</span>
-            <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
-              <polyline points={sparkPoints(idx * 5.3, t, 22, 40, 40)} className="gpu-spark" />
-            </svg>
-            <div className="gpu-read">
-              <strong>{pct}%</strong>
-              <span>{temp}°C</span>
+    <section className="gpu-panel" aria-label="Compute diagnostics">
+      <div className="rack-head">
+        <span className="rack-title">GPU ARRAY</span>
+        <span className="rack-sub">TELEMETRY</span>
+        <span className="rack-live">
+          <i /> LIVE
+        </span>
+      </div>
+      <div className="gpu-rack">
+        {Array.from({ length: 8 }).map((_, i) => {
+          const idx = i + 1;
+          const pct = Math.round(wave(idx * 3.1, t, i % 3 === 0 ? 46 : 28, 34, 2.4));
+          const mem = Math.min(98, Math.round(32 + pct * 0.42));
+          const temp = 42 + Math.round(wave(idx * 1.3, t, 44, 14, 1.2) * 0.25);
+          const clk = (1.05 + pct * 0.008).toFixed(2);
+          const pts = sparkPoints(idx * 5.3, t, 26, 40, 40);
+          return (
+            <div className={`gpu-box ${pct > 70 ? 'is-hot' : ''}`} key={idx}>
+              <div className="gpu-main">
+                <span className="gpu-name">
+                  GPU{idx}
+                  <i>TELEMETRY</i>
+                </span>
+                <svg className="gpu-chart" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
+                  <polygon points={areaPoints(pts)} className="gpu-area" />
+                  <polyline points={pts} className="gpu-line" />
+                </svg>
+              </div>
+              <div className="gpu-stats">
+                <span className="gpu-stat">
+                  <small>USAGE</small>
+                  <b>{pct}%</b>
+                </span>
+                <span className="gpu-stat">
+                  <small>MEM</small>
+                  <b>{mem}%</b>
+                </span>
+                <span className="gpu-stat">
+                  <small>TEMP</small>
+                  <b>{temp}°C</b>
+                </span>
+                <span className="gpu-stat">
+                  <small>CLK</small>
+                  <b>{clk}G</b>
+                </span>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </section>
   );
 }
 
-/* ── Bottom strip: world map, network traffic, status panels, bin ───────── */
+/* ── Bottom strip: world map, traffic, recycle bin and performance cards ── */
 
 const PLACES = [
   ['NEW YORK', 'ONLINE'],
@@ -334,112 +397,211 @@ export function DiagnosticStrip({ health, media, online = true }) {
   const apps = health?.apps?.indexed ?? 0;
   const memCount = health?.memory?.count ?? 0;
 
+  const downMain = sparkPoints(21, t, 28, 42, 42);
+  const upMain = sparkPoints(29, t, 28, 22, 26);
+  const downSide = sparkPoints(41, t, 26, 40, 36);
+  const upSide = sparkPoints(47, t, 26, 20, 24);
+
   return (
     <section className="diag-strip" aria-label="System telemetry">
-      <div className="world-panel">
-        <div className="strip-head">
-          <span>GLOBAL NETWORK</span>
-          <span className="strip-tag">{online ? 'LINKED' : 'OFFLINE'}</span>
-        </div>
-        <div className="world-body">
-          <svg className="world-map" viewBox="0 0 150 68" aria-hidden="true">
-            <defs>
-              <pattern id="worldDots" width="4" height="4" patternUnits="userSpaceOnUse">
-                <circle cx="1.2" cy="1.2" r="0.75" fill="rgba(94,190,255,0.55)" />
-              </pattern>
-              <mask id="worldMask">
-                <g fill="#fff">
-                  <path d="M12 14c8-7 26-9 38-4 5 2 10 1 12 6 2 4-5 8-10 8-4 0-7 4-11 6-6 3-10-2-15-4-6-3-19-5-14-12z" />
-                  <path d="M30 36c5-2 11 2 10 8-1 7-3 14-5 18-2 4-5 0-5-6 0-7-6-17 0-20z" />
-                  <path d="M65 12c10-5 26-4 34 2 4 3 12 2 16 8 3 5-6 8-12 7-7-1-10 5-16 5-6 1-11-4-17-5-8-1-15-11-5-17z" />
-                  <path d="M70 34c6-3 14 0 15 7 1 7-3 15-6 20-3 5-8-2-9-8-1-7-6-15 0-19z" />
-                  <path d="M112 8c6-3 16-2 21 2 5 4 8 10 3 13-5 3-11 0-16-1-6-1-13-10-8-14z" />
-                  <path d="M120 46c7-4 17-2 19 4 2 5-5 10-11 10-6 0-15-10-8-14z" />
+      <div className="strip-col">
+        <div className="world-panel">
+          <div className="strip-head">
+            <span>GLOBAL NETWORK</span>
+            <span className="strip-tag">{online ? 'LINKED' : 'OFFLINE'}</span>
+          </div>
+          <div className="world-body">
+            <svg className="world-map" viewBox="0 0 150 68" aria-hidden="true">
+              <defs>
+                <linearGradient id="worldFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#7fd0ff" />
+                  <stop offset="1" stopColor="#1c66cf" />
+                </linearGradient>
+                <pattern id="worldDots" width="3" height="3" patternUnits="userSpaceOnUse">
+                  <circle cx="1" cy="1" r="0.62" fill="rgba(190,230,255,0.55)" />
+                </pattern>
+                <g id="worldShapes">
+                  <path d="M7 14 12 9 21 6 31 7 40 6 49 9 46 14 53 15 49 20 42 19 41 25 45 29 43 34 39 32 35 38 31 35 27 31 22 27 18 23 11 19Z" />
+                  <path d="M51 3 61 2 66 6 62 11 54 10 49 7Z" />
+                  <path d="M42 38 48 39 54 43 53 49 49 56 46 63 42 66 40 60 39 52 37 46 39 41Z" />
+                  <path d="M67 16 70 11 76 9 82 10 86 14 82 18 77 21 72 19 68 21Z" />
+                  <path d="M76 4 83 3 85 8 80 11 75 8Z" />
+                  <path d="M65 12 68 10 69 14 67 17 64 15Z" />
+                  <path d="M66 25 72 21 80 22 85 25 87 32 83 39 78 46 74 53 70 57 67 52 64 44 62 36 63 29Z" />
+                  <path d="M83 46 85 44 87 50 84 54 82 50Z" />
+                  <path d="M84 14 87 8 95 6 104 7 114 5 126 7 136 10 143 15 138 20 132 23 126 22 122 27 116 29 110 27 106 23 100 22 96 25 90 22 84 20Z" />
+                  <path d="M100 24 106 24 110 28 108 34 104 40 100 33 98 28Z" />
+                  <path d="M112 32 118 34 124 36 130 40 126 42 120 39 114 38 110 35Z" />
+                  <path d="M132 22 135 20 137 25 134 29 132 26Z" />
+                  <path d="M120 46 128 43 136 45 141 50 138 56 132 59 124 57 119 53Z" />
+                  <path d="M142 58 144 56 146 61 143 64Z" />
+                  <circle cx="112" cy="30" r="1.1" />
+                  <circle cx="118" cy="42" r="1" />
+                  <circle cx="128" cy="38" r="1.1" />
+                  <circle cx="144" cy="42" r="0.9" />
                 </g>
-              </mask>
-            </defs>
-            <rect width="150" height="68" fill="url(#worldDots)" mask="url(#worldMask)" />
-            <g className="map-nodes">
-              <circle cx="27" cy="26" r="1.6" />
-              <circle cx="69" cy="22" r="1.6" />
-              <circle cx="116" cy="24" r="1.6" />
-              <circle cx="127" cy="51" r="1.6" />
-              <circle cx="80" cy="35" r="1.3" />
-            </g>
-          </svg>
-          <div className="places-table">
-            {PLACES.map(([name, status]) => (
-              <div className="place-row" key={name}>
-                <span>{name}</span>
-                <i className={status === 'ONLINE' ? 'is-on' : ''} />
-                <em>{status === 'ONLINE' ? 'ONLINE' : 'IDLE'}</em>
+                <clipPath id="worldClip">
+                  <use href="#worldShapes" />
+                </clipPath>
+              </defs>
+              <g className="world-land">
+                <use href="#worldShapes" fill="url(#worldFill)" fillOpacity="0.72" />
+                <rect width="150" height="68" fill="url(#worldDots)" clipPath="url(#worldClip)" />
+              </g>
+              <g className="map-grid" aria-hidden="true">
+                <path d="M0 17h150M0 34h150M0 51h150M30 0v68M60 0v68M90 0v68M120 0v68" />
+              </g>
+              <g className="map-nodes">
+                <circle cx="30" cy="22" r="1.6" />
+                <circle cx="71" cy="15" r="1.6" />
+                <circle cx="116" cy="18" r="1.6" />
+                <circle cx="130" cy="51" r="1.6" />
+                <circle cx="74" cy="33" r="1.3" />
+              </g>
+            </svg>
+            <div className="places-table">
+              {PLACES.map(([name, status], index) => (
+                <div className="place-row" key={name}>
+                  <span>{name}</span>
+                  <i className={status === 'ONLINE' ? 'is-on' : ''} />
+                  <b>{status === 'ONLINE' ? `${[18, 24, 31, 0, 28][index]}MS` : '--'}</b>
+                  <em>{status === 'ONLINE' ? 'ONLINE' : 'IDLE'}</em>
+                </div>
+              ))}
+              <div className="place-row is-meta">
+                <span>{String(host).toUpperCase().slice(0, 12)}</span>
+                <i className={online ? 'is-on' : ''} />
+                <b>{apps} APPS</b>
+                <em>{online ? 'ACTIVE' : 'OFFLINE'}</em>
               </div>
-            ))}
-            <div className="place-row is-meta">
-              <span>{String(host).toUpperCase().slice(0, 12)}</span>
-              <i className={online ? 'is-on' : ''} />
-              <em>{apps} APPS</em>
             </div>
           </div>
         </div>
+        <div className="net-panel traffic-box">
+          <div className="strip-head">
+            <span>NETWORK TRAFFIC DOWN</span>
+            <span className="strip-tag">LIVE</span>
+          </div>
+          <div className="net-chart">
+            <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
+              <polyline points={downSide} className="net-area is-down" />
+              <polyline points={upSide} className="net-area is-up" />
+            </svg>
+          </div>
+          <div className="net-reads">
+            <span>
+              DOWN <strong>{down} KB/S</strong>
+            </span>
+            <span>
+              TOTAL <strong>4.8 GB</strong>
+            </span>
+          </div>
+        </div>
       </div>
 
-      <div className="net-panel">
-        <div className="strip-head">
-          <span>NETWORK TRAFFIC</span>
-          <span className="strip-tag">{online ? 'ACTIVE' : 'DOWN'}</span>
-        </div>
-        <div className="net-chart">
-          <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
-            <polyline points={sparkPoints(21, t, 28, 42, 42)} className="net-area is-down" />
-            <polyline points={sparkPoints(29, t, 28, 22, 26)} className="net-area is-up" />
+      <div className="strip-col">
+        <div className="bin-panel">
+          <svg className="bin-cube" viewBox="0 0 44 44" aria-hidden="true">
+            <path d="M22 4 38 13v18L22 40 6 31V13z" fill="none" stroke="rgba(140,190,255,0.55)" strokeWidth="1.2" />
+            <path d="M6 13l16 9 16-9M22 22v18" fill="none" stroke="rgba(140,190,255,0.45)" strokeWidth="1" />
+            <path d="M13 17.5l16-9M13 26.5l16-9" fill="none" stroke="rgba(70,155,255,0.8)" strokeWidth="2.2" />
           </svg>
-        </div>
-        <div className="net-reads">
-          <span>
-            DOWN <strong>{down} KB/S</strong>
-          </span>
-          <span>
-            UP <strong>{up} KB/S</strong>
-          </span>
-          <span>
-            MEM <strong>{memCount}</strong>
-          </span>
-        </div>
-      </div>
-
-      <div className="status-panels">
-        <div className="status-box">
-          <div className="bar-line">
-            <span>ARC OUTPUT</span>
-            <strong>{power}%</strong>
-          </div>
-          <div className="hud-bar">
-            <i style={{ width: `${power}%` }} />
-          </div>
-          <div className="bar-line">
-            <span>THERMAL LOAD</span>
-            <strong>{thermal}%</strong>
-          </div>
-          <div className="hud-bar is-warm">
-            <i style={{ width: `${thermal}%` }} />
-          </div>
-        </div>
-        <div className="bin-box">
-          <Trash2 size={14} />
-          <div>
-            <span>RECYCLE BIN</span>
+          <div className="bin-copy">
+            <span className="bin-eyebrow">RECYCLE BIN</span>
+            <span className="bin-line">
+              CAPACITY <b>104 GB</b>
+            </span>
             <strong>{media?.playing ? 'AUDIO ACTIVE' : 'STANDBY'}</strong>
           </div>
-          <Activity size={13} className="bin-pulse" />
+          <span className="bin-size">
+            129.8 <small>KB</small>
+          </span>
         </div>
-        <div className="net-reads status-foot">
-          <span>
-            <Wifi size={10} /> NODE <strong>{online ? '0x7F' : 'OFFLINE'}</strong>
-          </span>
-          <span>
-            FEED <strong>{String(health?.platform || 'local').toUpperCase()}</strong>
-          </span>
+        <div className="net-panel traffic-box is-tall">
+          <div className="strip-head">
+            <span>NETWORK TRAFFIC</span>
+            <span className="strip-tag">{online ? 'ACTIVE' : 'DOWN'}</span>
+          </div>
+          <div className="net-chart">
+            <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
+              <polyline points={downMain} className="net-area is-down" />
+              <polyline points={upMain} className="net-area is-up" />
+            </svg>
+          </div>
+          <div className="net-reads">
+            <span>
+              DOWN <strong>{down} KB/S</strong>
+            </span>
+            <span>
+              UP <strong>{up} KB/S</strong>
+            </span>
+            <span>
+              MEM <strong>{memCount}</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="strip-col">
+        <div className="status-panels">
+          <div className="perf-card">
+            <div className="perf-icon" aria-hidden="true">
+              <svg viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="14" className="perf-ring" />
+                <circle cx="18" cy="18" r="14" className="perf-ring-on" strokeDasharray="66 88" />
+                <path d="M18 11v7l5 3" className="perf-hand" />
+              </svg>
+            </div>
+            <div className="perf-body">
+              <div className="bar-line">
+                <span>ARC OUTPUT</span>
+                <strong>{power}%</strong>
+              </div>
+              <div className="hud-bar">
+                <i style={{ width: `${power}%` }} />
+              </div>
+              <span className="perf-note">REACTOR STABLE</span>
+            </div>
+          </div>
+          <div className="perf-card">
+            <div className="perf-icon" aria-hidden="true">
+              <svg viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="14" className="perf-ring" />
+                <circle cx="18" cy="18" r="14" className="perf-ring-on is-warm" strokeDasharray="44 88" />
+                <path d="M18 11v7l5 3" className="perf-hand" />
+              </svg>
+            </div>
+            <div className="perf-body">
+              <div className="bar-line">
+                <span>THERMAL LOAD</span>
+                <strong>{thermal}%</strong>
+              </div>
+              <div className="hud-bar is-warm">
+                <i style={{ width: `${thermal}%` }} />
+              </div>
+              <span className="perf-note">COOLANT NOMINAL</span>
+            </div>
+          </div>
+        </div>
+        <div className="net-panel traffic-box">
+          <div className="strip-head">
+            <span>NETWORK TRAFFIC UP</span>
+            <span className="strip-tag">LIVE</span>
+          </div>
+          <div className="net-chart">
+            <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
+              <polyline points={sparkPoints(53, t, 26, 38, 34)} className="net-area is-down" />
+              <polyline points={sparkPoints(59, t, 26, 22, 26)} className="net-area is-up" />
+            </svg>
+          </div>
+          <div className="net-reads">
+            <span>
+              UP <strong>{up} KB/S</strong>
+            </span>
+            <span>
+              NODE <strong>{online ? '0x7F' : 'OFFLINE'}</strong>
+            </span>
+          </div>
         </div>
       </div>
     </section>

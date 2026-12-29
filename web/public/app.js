@@ -128,6 +128,8 @@ function collectEls() {
     'stripNetTag', 'placeHost', 'placeApps',
   ];
   for (const id of ids) els[id] = $(id);
+  els.ghostDowns = [...document.querySelectorAll('.ghost-down')];
+  els.ghostUps = [...document.querySelectorAll('.ghost-up')];
 }
 
 /* ── Small helpers ───────────────────────────────────────────────────────── */
@@ -1464,6 +1466,10 @@ function stripPoints(values, maxValue) {
     .join(' ');
 }
 
+function areaPoints(values, maxValue) {
+  return `0,26 ${stripPoints(values, maxValue)} 100,26`;
+}
+
 function buildTelemetry() {
   const cores = Number(navigator.hardwareConcurrency) || 8;
   telemetry.cores = Math.max(4, Math.min(16, cores));
@@ -1499,20 +1505,40 @@ function buildTelemetry() {
       const seed = (i * 37 + 19) % 53;
       const load = 22 + seed + (i % 3) * 6;
       const points = [];
-      for (let p = 0; p < 22; p += 1) {
+      for (let p = 0; p < 26; p += 1) {
         const wave = Math.sin(p * 1.7 + i * 1.3) * 20 + Math.cos(p * 0.6 + i) * 10;
         points.push(Math.max(6, Math.min(96, 46 + wave + (p % 5 === 0 ? 22 : 0) - (i % 4) * 6)));
       }
       box.innerHTML = `
-        <span class="gpu-name">${name}</span>
-        <svg class="gpu-chart" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polyline class="gpu-line" points=""/></svg>
-        <div class="gpu-stats"><span class="gpu-pct">0%</span><small class="gpu-temp">0°C</small></div>`;
+        <div class="gpu-main">
+          <span class="gpu-name">${name}<i>TELEMETRY</i></span>
+          <svg class="gpu-chart" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="gpu-area" points=""/><polyline class="gpu-line" points=""/></svg>
+        </div>
+        <div class="gpu-stats">
+          <span class="gpu-stat"><small>USAGE</small><b class="gpu-pct">0%</b></span>
+          <span class="gpu-stat"><small>MEM</small><b class="gpu-mem">0%</b></span>
+          <span class="gpu-stat"><small>TEMP</small><b class="gpu-temp">0°C</b></span>
+          <span class="gpu-stat"><small>CLK</small><b class="gpu-clk">0.0G</b></span>
+        </div>`;
       els.gpuRack.appendChild(box);
-      const gpu = { box, points, base: (((load % 70) + 15) | 0), line: box.querySelector('.gpu-line'), pct: box.querySelector('.gpu-pct'), temp: box.querySelector('.gpu-temp') };
+      const gpu = {
+        box,
+        points,
+        base: (((load % 70) + 15) | 0),
+        line: box.querySelector('.gpu-line'),
+        area: box.querySelector('.gpu-area'),
+        pct: box.querySelector('.gpu-pct'),
+        mem: box.querySelector('.gpu-mem'),
+        temp: box.querySelector('.gpu-temp'),
+        clk: box.querySelector('.gpu-clk'),
+      };
       telemetry.gpus.push(gpu);
       gpu.line.setAttribute('points', stripPoints(gpu.points, 100));
+      gpu.area.setAttribute('points', areaPoints(gpu.points, 100));
       gpu.pct.textContent = `${Math.round(load)}%`;
+      gpu.mem.textContent = `${Math.round(32 + load * 0.42)}%`;
       gpu.temp.textContent = `${Math.round(52 + load * 0.22)}°C`;
+      gpu.clk.textContent = `${(1.05 + load * 0.008).toFixed(2)}G`;
     }
   }
 
@@ -1520,6 +1546,20 @@ function buildTelemetry() {
   telemetry.netUp = Array.from({ length: 26 }, (_, i) => 8 + Math.cos(i * 0.5) * 5 + (i % 5 === 0 ? 6 : 0));
   if (els.netDown) els.netDown.setAttribute('points', stripPoints(telemetry.netDown, 90));
   if (els.netUp) els.netUp.setAttribute('points', stripPoints(telemetry.netUp, 90));
+
+  telemetry.ghosts = [];
+  els.ghostDowns?.forEach((line, idx) => {
+    const values = Array.from({ length: 26 }, (_, i) => 30 + Math.sin(i * 0.62 + idx * 2) * 20 + Math.sin(i * 0.23 + idx) * 12 + (i % 6 === idx ? 16 : 0));
+    const ghost = { line, values, max: 90, idx, kind: 'down' };
+    line.setAttribute('points', stripPoints(values, 90));
+    telemetry.ghosts.push(ghost);
+  });
+  els.ghostUps?.forEach((line, idx) => {
+    const values = Array.from({ length: 26 }, (_, i) => 12 + Math.cos(i * 0.7 + idx) * 8 + (i % 4 === idx ? 9 : 0));
+    const ghost = { line, values, max: 60, idx, kind: 'up' };
+    line.setAttribute('points', stripPoints(values, 60));
+    telemetry.ghosts.push(ghost);
+  });
 }
 
 function telemetryTick() {
@@ -1540,9 +1580,22 @@ function telemetryTick() {
     const wobble = Math.sin(phase * 1.6 + i * 1.2) * 19 + Math.cos(phase * 0.9 + i) * 10;
     gpu.points.push(Math.max(6, Math.min(96, 46 + wobble + (gpu.base - 48) + (telemetry.tick % 5 === i % 5 ? 20 : 0))));
     gpu.line.setAttribute('points', stripPoints(gpu.points, 100));
+    gpu.area.setAttribute('points', areaPoints(gpu.points, 100));
     const level = Math.max(6, Math.min(98, Math.round(gpu.base + Math.sin(phase * 1.3 + i) * 7)));
+    gpu.box.classList.toggle('is-hot', level > 74);
     gpu.pct.textContent = `${level}%`;
+    gpu.mem.textContent = `${Math.round(32 + level * 0.42)}%`;
     gpu.temp.textContent = `${Math.round(50 + level * 0.24)}°C`;
+    gpu.clk.textContent = `${(1.05 + level * 0.008).toFixed(2)}G`;
+  }
+
+  for (const ghost of telemetry.ghosts || []) {
+    ghost.values.shift();
+    const seq = ghost.kind === 'down'
+      ? 30 + Math.sin(phase * 1.25 + ghost.idx * 2) * 19 + Math.sin(phase * 0.42 + ghost.idx) * 12 + (t % 6 === ghost.idx ? 18 : 0)
+      : 12 + Math.cos(phase * 1.05 + ghost.idx) * 7 + (t % 4 === ghost.idx ? 10 : 0);
+    ghost.values.push(Math.max(2, seq));
+    ghost.line.setAttribute('points', stripPoints(ghost.values, ghost.max));
   }
 
   telemetry.netDown.shift();

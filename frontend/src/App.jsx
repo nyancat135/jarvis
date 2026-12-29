@@ -923,6 +923,18 @@ export default function App() {
 
         <div className="stark-title" aria-label="Stark Industries">
           <h1>STARK INDUSTRIES</h1>
+          <svg className="stark-rule" viewBox="0 0 520 22" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="ruleMetal" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#6b747d" stopOpacity="0.25" />
+                <stop offset="0.3" stopColor="#cfd6dc" />
+                <stop offset="0.74" stopColor="#eef1f4" />
+                <stop offset="1" stopColor="#8c959e" />
+              </linearGradient>
+            </defs>
+            <path d="M4 16 H455 L514 2" fill="none" stroke="url(#ruleMetal)" strokeWidth="3.2" strokeLinejoin="round" />
+            <path d="M466 16 L503 6" fill="none" stroke="url(#ruleMetal)" strokeWidth="1.6" opacity="0.85" />
+          </svg>
           <span>J.A.R.V.I.S. Diagnostic Interface</span>
         </div>
 
@@ -1001,30 +1013,39 @@ export default function App() {
             </span>
           </div>
 
-          <div className="orb-area">
-            <div className={`orb-backdrop ${stateClass}`} aria-hidden="true" />
-            <button
-              type="button"
-              className={`orb-shell ${stateClass}`}
-              onClick={handleToggleMic}
-              aria-label={voice.listening ? 'Stop listening' : 'Talk to Jarvis'}
-              title={voice.supported ? 'Tap to talk. Or hold the push-to-talk hotkey.' : 'Voice input needs Chrome or Edge. Type your command instead.'}
-            >
-              <Orb state={orbState} getSpectrum={audio.getSpectrum} />
-            </button>
-          </div>
+          <div className="reactor-wrap">
+            <div className="orb-area">
+              <div className={`orb-backdrop ${stateClass}`} aria-hidden="true" />
+              <button
+                type="button"
+                className={`orb-shell ${stateClass}`}
+                onClick={handleToggleMic}
+                aria-label={voice.listening ? 'Stop listening' : 'Talk to Jarvis'}
+                title={voice.supported ? 'Tap to talk. Or hold the push-to-talk hotkey.' : 'Voice input needs Chrome or Edge. Type your command instead.'}
+              >
+                <Orb state={orbState} getSpectrum={audio.getSpectrum} />
+              </button>
+              <div className="dial-tags" aria-hidden="true">
+                <span className="t-status">STATUS</span>
+                <span className="t-power">POWER</span>
+                <span className="t-output">OUTPUT</span>
+              </div>
+            </div>
 
-          <div className="banner-status">ALL SYSTEMS OPERATIONAL</div>
-          <div className={`state-pill ${stateClass}`} role="status" aria-live="polite">
-            <span className="state-dot" />
-            <span className="state-label">{stateLabel}</span>
-            <span className="state-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            <div className="reactor-status">
+              <div className="banner-status">ALL SYSTEMS OPERATIONAL</div>
+              <div className={`state-pill ${stateClass}`} role="status" aria-live="polite">
+                <span className="state-dot" />
+                <span className="state-label">{stateLabel}</span>
+                <span className="state-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+              </div>
+              {voiceNote && (
+                <button type="button" className={`voice-note ${voiceNote.tone}`} onClick={handleVoiceNoteClick}>
+                  {voiceNote.text}
+                </button>
+              )}
+            </div>
           </div>
-          {voiceNote && (
-            <button type="button" className={`voice-note ${voiceNote.tone}`} onClick={handleVoiceNoteClick}>
-              {voiceNote.text}
-            </button>
-          )}
 
           <div className={`stage-caption ${orbState === 'listening' || voice.listening ? 'is-interim' : ''} ${caption.length > 150 ? 'is-long' : ''}`} aria-live="polite">
             {caption}
