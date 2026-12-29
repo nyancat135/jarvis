@@ -41,7 +41,7 @@ export default function LogPanel({ messages, interim = '', listening = false, on
   const count = useMemo(() => messages.filter((m) => !m.greeting).length, [messages]);
 
   return (
-    <aside className="hud-panel panel-left" aria-label="Command log">
+    <aside id="logPanel" className="hud-panel panel-left log-drawer" aria-label="Command log">
       <div className="panel-head">
         <div className="panel-title">
           <MessageSquare size={13} strokeWidth={1.8} />

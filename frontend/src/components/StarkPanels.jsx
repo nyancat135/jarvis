@@ -40,9 +40,9 @@ function areaPoints(pts) {
   return `0,26 ${pts} 100,26`;
 }
 
-/* ── Left: RUNNING gauge + SUIT DIAGNOSTICS ─────────────────────────────── */
+/* ── Left: angular SUIT DIAGNOSTICS panel ───────────────────────────────── */
 
-export function DiagnosticsPanel({ stateLabel = 'System online', caption = '' }) {
+export function DiagnosticsPanel({ stateLabel = 'System online', stateClass = 'is-idle', voiceNote = null, onVoiceNote }) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setTick((v) => v + 1), 900);
@@ -50,157 +50,207 @@ export function DiagnosticsPanel({ stateLabel = 'System online', caption = '' })
   }, []);
 
   const t = Date.now();
-  const heart = Math.round(wave(1, t, 84, 10, 1.4));
-  const o2 = 97;
+  const running = /listening|processing|speaking/i.test(stateLabel);
+  const gaugePct = Math.round(wave(5, t, running ? 86 : 74, 7, 0.5));
   const power = Math.round(wave(2, t, 88, 6, 0.6));
   const core = Math.round(wave(3, t, 62, 8, 0.5));
-  const sync = Math.round(wave(4, t, 93, 5, 0.8));
-  const running = /listening|processing|speaking/i.test(stateLabel);
-  const gaugePct = running ? 88 : 74;
+  const heart = Math.round(wave(1, t, 127, 8, 1.4));
+  const integrity = 95 + (tick % 3);
+  const arcLen = 326.7;
+  const dash = `${((gaugePct / 100) * arcLen).toFixed(1)} ${arcLen}`;
+
+  const gaugeTicks = [];
+  for (let i = 0; i < 40; i += 1) {
+    const angle = (i / 40) * Math.PI * 2;
+    const major = i % 5 === 0;
+    const r1 = major ? 61 : 64;
+    gaugeTicks.push(
+      <line
+        key={i}
+        x1={(68 + Math.cos(angle) * r1).toFixed(2)}
+        y1={(68 + Math.sin(angle) * r1).toFixed(2)}
+        x2={(68 + Math.cos(angle) * 68).toFixed(2)}
+        y2={(68 + Math.sin(angle) * 68).toFixed(2)}
+        className={major ? 'rg-tick is-major' : 'rg-tick'}
+      />
+    );
+  }
 
   return (
-    <section className="diag-panel" aria-label="Suit diagnostics">
-      <div className="diag-rail" aria-hidden="true">
-        <span>SUIT DIAGNOSTICS</span>
-      </div>
-      <div className="diag-top">
-        <div className={`run-gauge ${running ? 'is-hot' : ''}`} aria-hidden="true">
-          <svg viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="54" className="rg-track" />
-            <circle cx="60" cy="60" r="46" className="rg-track-dash" />
-            <circle
-              cx="60"
-              cy="60"
-              r="54"
-              className="rg-arc"
-              strokeDasharray={`${(gaugePct / 100) * 339.3} 339.3`}
-            />
-            {Array.from({ length: 36 }).map((_, i) => {
-              const a = (i / 36) * Math.PI * 2;
-              const r1 = i % 3 === 0 ? 41 : 43.5;
-              return (
-                <line
-                  key={i}
-                  x1={60 + Math.cos(a) * r1}
-                  y1={60 + Math.sin(a) * r1}
-                  x2={60 + Math.cos(a) * 45}
-                  y2={60 + Math.sin(a) * 45}
-                  className="rg-tick"
-                />
-              );
-            })}
-          </svg>
-          <div className="rg-copy">
-            <strong>{running ? 'ACTIVE' : 'RUNNING'}</strong>
-            <span>{gaugePct}%</span>
-          </div>
-        </div>
+    <section className="diag-panel ref-suit" aria-label="Suit diagnostics">
+      <svg className="suit-frame" viewBox="0 0 340 520" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="suitEdge" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#e4edf5" stopOpacity="0.82" />
+            <stop offset="0.4" stopColor="#7da9d8" stopOpacity="0.55" />
+            <stop offset="0.75" stopColor="#dfe9f2" stopOpacity="0.7" />
+            <stop offset="1" stopColor="#6f9dca" stopOpacity="0.45" />
+          </linearGradient>
+          <linearGradient id="suitGlass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#1a2634" stopOpacity="0.78" />
+            <stop offset="0.45" stopColor="#070d15" stopOpacity="0.86" />
+            <stop offset="1" stopColor="#03070c" stopOpacity="0.92" />
+          </linearGradient>
+          <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#8ed8ff" stopOpacity="0.38" />
+            <stop offset="0.5" stopColor="#2b82de" stopOpacity="0.18" />
+            <stop offset="1" stopColor="#113f7c" stopOpacity="0.05" />
+          </linearGradient>
+          <radialGradient id="bodyGlow" cx="50%" cy="42%" r="58%">
+            <stop offset="0" stopColor="#3d9dff" stopOpacity="0.36" />
+            <stop offset="1" stopColor="#3d9dff" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="armorFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#9fe2ff" stopOpacity="0.3" />
+            <stop offset="1" stopColor="#1f6fd0" stopOpacity="0.08" />
+          </linearGradient>
+        </defs>
+        <polygon points="66,2 338,2 338,428 302,518 16,518 2,474 2,286 20,128 54,42" fill="url(#suitGlass)" stroke="url(#suitEdge)" strokeWidth="1.6" />
+        <polyline points="20,128 2,286 2,474 16,518 302,518 338,428" fill="none" stroke="#8ec8ff" strokeOpacity="0.28" strokeWidth="1" />
+        <path d="M18 132 L60 46 L70 6" fill="none" stroke="#dce8f3" strokeOpacity="0.65" strokeWidth="1" />
+        <path d="M4 470 L18 514 L302 514" fill="none" stroke="#63b2ff" strokeOpacity="0.5" strokeWidth="1.2" />
+      </svg>
 
-        <div className="suit-panel">
-          <div className="mini-head">
-            <span>SUIT DIAGNOSTICS</span>
-            <span className="mini-dot" />
+      <div className="diag-rail" aria-hidden="true"><span>SUIT DIAGNOSTICS</span></div>
+
+      <div className="suit-inner">
+        <div className="suit-eyebrow"><span>MARK VII // BIO TELEMETRY</span><span>LIVE</span></div>
+
+        <div className="suit-main">
+          <div className="suit-gauges" aria-hidden="true">
+            <div className="sg-col">
+              <span className="sg-label">HEARTRATE</span>
+              <div className="sg-track"><i style={{ height: '72%' }} /></div>
+              <span className="sg-unit">86</span>
+            </div>
+            <div className="sg-col is-blue">
+              <span className="sg-label">BLOOD O2</span>
+              <div className="sg-track"><i style={{ height: '88%' }} /></div>
+              <span className="sg-unit">97</span>
+            </div>
+            <div className="sg-col is-warm">
+              <span className="sg-label">POWER</span>
+              <div className="sg-track"><i style={{ height: `${Math.min(92, power)}%` }} /></div>
+              <span className="sg-unit">88</span>
+            </div>
           </div>
-          <div className="suit-body">
-            <svg className="body-wire" viewBox="0 0 100 112" aria-hidden="true">
-              <defs>
-                <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#5cb8ff" stopOpacity="0.26" />
-                  <stop offset="1" stopColor="#1b5fb8" stopOpacity="0.05" />
-                </linearGradient>
-              </defs>
+
+          <div className="suit-figure">
+            <div className="run-gauge" aria-hidden="true">
+              <svg viewBox="0 0 136 136">
+                <circle cx="68" cy="68" r="52" className="rg-track" />
+                <circle cx="68" cy="68" r="52" className="rg-arc" strokeDasharray={dash} />
+                <g>{gaugeTicks}</g>
+              </svg>
+              <div className="rg-copy">
+                <span>{gaugePct}%</span>
+                <strong>{running ? 'RUNNING' : 'STANDBY'}</strong>
+              </div>
+            </div>
+
+            <svg className="body-wire" viewBox="0 0 140 190" aria-hidden="true">
+              <ellipse cx="70" cy="88" rx="60" ry="88" fill="url(#bodyGlow)" />
               <g className="bw-fill">
-                <path d="M42 24h16l12 5 12 16-8 5-7-9v15l-4 15H39l-4-15V41l-7 9-8-5 12-16z" />
-                <path d="M40 26h20l6 18-8 19H42l-8-19z" />
-                <path d="M39 71h22l-2 15-4 21h-4l-2-17-2 17h-4l-4-21z" />
+                <path d="M58 48l12-5 12 5 11 2 9 8 8 20 7 24-7 6-7-14 2 34-4 22H39l-4-22 2-34-7 14-7-6 7-24 8-20 9-8z" />
+                <path d="M42 100h56l-3 24-7 28-5 28h-9l-5-27-5 27h-9l-5-28-7-28z" />
+                <path d="M53 76l17 6 17-6-3 22-14 8-14-8z" fill="url(#armorFill)" />
+                <path d="M56 112l14 5 14-5-3 14-11 5-11-5z" fill="url(#armorFill)" />
               </g>
               <g className="bw-frame">
-                <circle cx="50" cy="13" r="8.5" />
-                <path d="M42 22h16l11 4 12 17-6 15-7-10 1 18-4 12H35l-4-12 1-18-7 10-6-15 12-17z" />
-                <path d="M50 24v42M35 35l15 5 15-5M35 47l15 4 15-4M36 58l14 3 14-3" />
-                <path d="M29 42l-5 15M71 42l5 15" />
-                <path d="M35 74h30l-2 17-5 18h-5l-3-19-3 19h-5l-5-18z" />
-                <path d="M50 74v18" />
-                <path d="M42 13h16M50 4v3" />
+                <path d="M56 31c0-13 6-21 14-21s14 8 14 21l3 8-4 10-3 7-10 4-10-4-3-7-4-10z" />
+                <path d="M57 30l6-4 7 2 7-2 6 4M59 27h22M63 23v9M77 23v9M64 37l6 3 6-3M62 43l8 4 8-4M70 40v11" />
+                <path d="M60 53l10 5 10-5" />
+                <path d="M54 55l16 6 16-6M48 61l10-2 12 2 12-2 10 2 10 11 6 17 7 24-8 6-8-15-1-1-2 17 2 19-2 12-14 4-14-5H56l-14-9-3-12 2-19-2-17-1 1-8 15-8-6 7-24 6-17z" />
+                <path d="M49 69l21 7 21-7M46 80l24 7 24-7M45 92l25 7 25-7M47 103l23 6 23-6" />
+                <path d="M70 64v45M57 72l13 6 13-6M55 83l15 6 15-6M55 95l15 5 15-5" />
+                <path d="M58 68c5 2 8 2 12 0s7-2 12 0M62 75h16M63 86h14M63 97h14" />
+                <path d="M35 68l-9 11-8 25-4 19 3 10 8-1 6-22 6-17" />
+                <path d="M105 68l9 11 8 25 4 19-3 10-8-1-6-22-6-17" />
+                <path d="M28 86l10 4M112 86l-10 4M21 103l11 4M119 103l-11 4M18 115l10 3M122 115l-10 3" />
+                <circle cx="17" cy="126" r="4" /><circle cx="123" cy="126" r="4" />
+                <path d="M50 105h40l4 11-5 11H51l-5-11z" />
+                <path d="M58 109v14M70 108v17M82 109v14M52 117h36M60 122l10 7 10-7" />
+                <path d="M37 124l18 4 15-5 15 5 18-4-6 13-27 5-27-5z" />
+                <path d="M44 130l-4 26-2 32h14l3-24 4-24-1-12zM96 130l4 26 2 32H88l-3-24-4-24 1-12z" />
+                <path d="M70 134v25M57 136l13 4 13-4M49 148l21 4 21-4M56 156l14 4 14-4" />
+                <path d="M44 157l-3 10 6 3 11-1-1-10zM96 157l3 10-6 3-11-1 1-10z" />
+                <path d="M38 186h18l1-8-10-3-11 3zM102 186H84l-1-8 10-3 11 3z" />
+                <path d="M40 170h12M100 170H88M40 178h12M100 178H88" />
+                <path d="M51 138l5 22M89 138l-5 22" />
               </g>
               <g className="bw-grid">
-                <path d="M42 30h16M40 38h20M39 46h22M40 54h20M42 62h16" />
-                <path d="M50 28v40M42 36l8 6 8-6M42 52l8 5 8-5" />
-                <circle cx="43" cy="13" r="1" />
-                <circle cx="57" cy="13" r="1" />
-                <path d="M46 16c2 2 6 2 8 0" />
+                <path d="M50 76h40M48 88h44M49 100h42M46 110l6 4M94 110l-6 4" />
+                <path d="M70 69v12M60 72l10 6 10-6M62 93l8 5 8-5" />
+                <path d="M38 84l6 14M102 84l-6 14M29 112l5 10M111 112l-5 10" />
+                <path d="M42 140l10 6M98 140l-10 6M48 168h8M92 168h-8" />
+                <circle cx="43" cy="65" r="2.2" /><circle cx="97" cy="65" r="2.2" />
+                <circle cx="45" cy="129" r="1.6" /><circle cx="95" cy="129" r="1.6" />
+                <circle cx="42" cy="151" r="1.4" /><circle cx="98" cy="151" r="1.4" />
               </g>
               <g className="bw-core">
-                <circle cx="50" cy="42" r="5.4" />
-                <circle cx="50" cy="42" r="2.1" />
-                <path d="M50 33v4M50 47v4M41 42h4M55 42h4" />
+                <circle cx="70" cy="85" r="7.4" />
+                <circle cx="70" cy="85" r="4" />
+                <circle cx="70" cy="85" r="1.8" />
+                <path d="M70 73v5M70 92v5M58 85h5M77 85h5" />
               </g>
-              <line className="bw-scan" x1="26" y1="10" x2="74" y2="10" />
+              <line className="bw-scan" x1="26" y1="18" x2="114" y2="18" />
             </svg>
-            <div className="suit-overlay">
-              <span className="online-badge">ONLINE</span>
-              <strong className="online-state">SYSTEM ONLINE</strong>
+          </div>
+        </div>
+
+        <div className="suit-readrow">
+          <span>HEART <b>{heart}</b> <small>BPM</small></span>
+          <span>TEMP <b>22.4</b> <small>°C</small></span>
+          <span>O2 <b>97</b> <small>%</small></span>
+          <span>AUX <b>{core}</b> <small>%</small></span>
+        </div>
+
+        <div className="suit-wave-row">
+          <div className="wave-box">
+            <span className="wave-label">EKG</span>
+            <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
+              <path className="wave-line" d="M0 20h13l3-5 3 11 4-19 4 24 4-16 4 5h10l3-5 3 9 4-15 4 19 4-12 4 4h12l3-4 3 8 4-13 4 16 4-9 4 2h16" />
+            </svg>
+          </div>
+          <div className="wave-box">
+            <span className="wave-label">EEG</span>
+            <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
+              <path className="wave-line is-slow" d="M0 18c6-9 10 9 16 0s10 7 16 0 10-8 16 0 10 8 16 0 10-7 16 0 10 8 16 0 10-6 16 0 10 7 16 0" />
+            </svg>
+          </div>
+          <div className="wave-box is-warm">
+            <span className="wave-label">PWR</span>
+            <div className="power-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
+          </div>
+        </div>
+
+        <div className="suit-footer">
+          <div className="online-block">
+            <span className="online-cap">SUPPORT SYSTEMS OPERATIONAL</span>
+            <div className="online-badge">ONLINE</div>
+            <div className={`state-pill ${stateClass}`} role="status" aria-live="polite">
+              <span className="state-dot" />
+              <span className="state-label">{stateLabel}</span>
+              <span className="state-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
             </div>
+            {voiceNote && (
+              <button type="button" className={`voice-note ${voiceNote.tone}`} onClick={onVoiceNote}>
+                {voiceNote.text}
+              </button>
+            )}
+          </div>
+          <div className="integrity-chip">
+            <span>SUIT INTEGRITY</span>
+            <strong>{integrity}%</strong>
+            <i className="suit-ticks" aria-hidden="true" />
           </div>
         </div>
       </div>
-
-      <div className="meter-deck">
-        <div className="meters">
-          {[
-            ['HEART', heart, 'bpm'],
-            ['O2', o2, '%'],
-            ['PWR', power, '%'],
-            ['CORE', core, '°'],
-            ['SYNC', sync, '%'],
-          ].map(([label, value, unit]) => (
-            <div className="meter" key={label}>
-              <span className="meter-label">{label}</span>
-              <div className="meter-bars" aria-hidden="true">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <i key={i} className={i < Math.round((value / 100) * 4) ? 'is-on' : ''} />
-                ))}
-              </div>
-              <span className="meter-value">
-                <b>{value}</b>
-                <small>{unit}</small>
-              </span>
-            </div>
-          ))}
-        </div>
-        <div className="suit-foot">
-          <span>SUIT INTEGRITY</span>
-          <strong>{Math.min(99, 94 + (tick % 3))}%</strong>
-          <i className="suit-ticks" aria-hidden="true" />
-        </div>
-      </div>
-
-      <div className="wave-row">
-        <div className="wave-box">
-          <span className="wave-label">EKG</span>
-          <svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">
-            <path
-              className="wave-line"
-              d="M0 18h14l3-6 3 12 4-18 4 22 4-14 4 4h10l3-5 3 9 4-13 4 16 4-10 4 3h12l3-4 3 8 4-11 4 13 4-8 4 2h14"
-            />
-          </svg>
-        </div>
-        <div className="wave-box">
-          <span className="wave-label">EEG</span>
-          <svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">
-            <path
-              className="wave-line is-slow"
-              d="M0 16c6-8 10 8 16 0s10 6 16 0 10-7 16 0 10 7 16 0 10-6 16 0 10 7 16 0 10-6 16 0"
-            />
-          </svg>
-        </div>
-      </div>
-      {caption ? <span className="sr-only">{caption}</span> : null}
     </section>
   );
 }
 
-/* ── Music panel ────────────────────────────────────────────────────────── */
+/* ── Audio feed (now playing) ───────────────────────────────────────────── */
 
 export function MusicPanel({ media, onControl, busy = false }) {
   const [now, setNow] = useState(() => Date.now());
@@ -237,17 +287,13 @@ export function MusicPanel({ media, onControl, busy = false }) {
   };
 
   return (
-    <section className={`music-panel ${playing ? 'is-playing' : ''} ${active ? 'is-active' : ''}`} aria-label="Now playing">
+    <section className={`music-panel ref-audio ${playing ? 'is-playing' : ''} ${active ? 'is-active' : ''}`} aria-label="Now playing">
       <div className="mini-head">
         <span className="music-heading">
-          <Music size={11} /> NOW PLAYING
+          <Music size={10} /> AUDIO FEED
         </span>
         <span className={`eq-bars ${playing ? 'is-on' : ''}`} aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
+          <i /><i /><i /><i /><i />
         </span>
       </div>
 
@@ -263,7 +309,7 @@ export function MusicPanel({ media, onControl, busy = false }) {
             </div>
             <div className="track-controls">
               <button type="button" onClick={() => press('previous')} title="Previous track" aria-label="Previous track" disabled={busy}>
-                <SkipBack size={13} />
+                <SkipBack size={11} />
               </button>
               <button
                 type="button"
@@ -273,13 +319,13 @@ export function MusicPanel({ media, onControl, busy = false }) {
                 aria-label={playing ? 'Pause music' : 'Play music'}
                 disabled={busy}
               >
-                {playing ? <Pause size={14} /> : <Play size={14} />}
+                {playing ? <Pause size={12} /> : <Play size={12} />}
               </button>
               <button type="button" onClick={() => press('next')} title="Next track" aria-label="Next track" disabled={busy}>
-                <SkipForward size={13} />
+                <SkipForward size={11} />
               </button>
               <button type="button" onClick={() => press('stop')} title="Stop music" aria-label="Stop music" disabled={busy}>
-                <Square size={11} />
+                <Square size={9} />
               </button>
             </div>
           </div>
@@ -295,20 +341,16 @@ export function MusicPanel({ media, onControl, busy = false }) {
         <div className="track-idle">
           <div className="track-copy">
             <strong>Nothing playing, sir.</strong>
-            <span>
-              {supported
-                ? 'Say "skip", "pause", or "stop the music".'
-                : 'Music control is not available on this system yet.'}
-            </span>
+            <span>{supported ? 'Say "skip", "pause", or "stop the music".' : 'Music control is not available on this system yet.'}</span>
           </div>
-          <Radio size={14} className="idle-wave" />
+          <Radio size={12} className="idle-wave" />
         </div>
       )}
     </section>
   );
 }
 
-/* ── Right: GPU1..GPU8 rack ─────────────────────────────────────────────── */
+/* ── Right: stacked CPU monitors ────────────────────────────────────────── */
 
 export function GpuRack() {
   const [t, setT] = useState(() => Date.now());
@@ -318,28 +360,24 @@ export function GpuRack() {
   }, []);
 
   return (
-    <section className="gpu-panel" aria-label="Compute diagnostics">
+    <section className="gpu-panel ref-cpu" aria-label="Compute diagnostics">
       <div className="rack-head">
-        <span className="rack-title">GPU ARRAY</span>
-        <span className="rack-sub">TELEMETRY</span>
-        <span className="rack-live">
-          <i /> LIVE
-        </span>
+        <span className="rack-title">SYSTEM MONITOR</span>
+        <span className="rack-sub">CPU ARRAY</span>
+        <span className="rack-live"><i /> LIVE</span>
       </div>
       <div className="gpu-rack">
-        {Array.from({ length: 8 }).map((_, i) => {
+        {Array.from({ length: 9 }).map((_, i) => {
           const idx = i + 1;
           const pct = Math.round(wave(idx * 3.1, t, i % 3 === 0 ? 46 : 28, 34, 2.4));
-          const mem = Math.min(98, Math.round(32 + pct * 0.42));
           const temp = 42 + Math.round(wave(idx * 1.3, t, 44, 14, 1.2) * 0.25);
-          const clk = (1.05 + pct * 0.008).toFixed(2);
           const pts = sparkPoints(idx * 5.3, t, 26, 40, 40);
           return (
             <div className={`gpu-box ${pct > 70 ? 'is-hot' : ''}`} key={idx}>
               <div className="gpu-main">
                 <span className="gpu-name">
-                  GPU{idx}
-                  <i>TELEMETRY</i>
+                  CPU {String(idx).padStart(2, '0')}
+                  <i>LIVE</i>
                 </span>
                 <svg className="gpu-chart" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
                   <polygon points={areaPoints(pts)} className="gpu-area" />
@@ -352,16 +390,8 @@ export function GpuRack() {
                   <b>{pct}%</b>
                 </span>
                 <span className="gpu-stat">
-                  <small>MEM</small>
-                  <b>{mem}%</b>
-                </span>
-                <span className="gpu-stat">
                   <small>TEMP</small>
                   <b>{temp}°C</b>
-                </span>
-                <span className="gpu-stat">
-                  <small>CLK</small>
-                  <b>{clk}G</b>
                 </span>
               </div>
             </div>
@@ -372,7 +402,7 @@ export function GpuRack() {
   );
 }
 
-/* ── Bottom strip: world map, traffic, recycle bin and performance cards ── */
+/* ── Bottom strip: world map, traffic, recycle bin, audio and power cards ─ */
 
 const PLACES = [
   ['NEW YORK', 'ONLINE'],
@@ -382,7 +412,7 @@ const PLACES = [
   ['DUBAI', 'ONLINE'],
 ];
 
-export function DiagnosticStrip({ health, media, online = true }) {
+export function DiagnosticStrip({ health, media, online = true, onMusicControl, musicBusy = false }) {
   const [t, setT] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setT(Date.now()), 1600);
@@ -395,7 +425,6 @@ export function DiagnosticStrip({ health, media, online = true }) {
   const thermal = Math.round(wave(17, t, 58, 12, 0.7));
   const host = health?.hostname || 'workstation';
   const apps = health?.apps?.indexed ?? 0;
-  const memCount = health?.memory?.count ?? 0;
 
   const downMain = sparkPoints(21, t, 28, 42, 42);
   const upMain = sparkPoints(29, t, 28, 22, 26);
@@ -403,22 +432,23 @@ export function DiagnosticStrip({ health, media, online = true }) {
   const upSide = sparkPoints(47, t, 26, 20, 24);
 
   return (
-    <section className="diag-strip" aria-label="System telemetry">
-      <div className="strip-col">
-        <div className="world-panel">
+    <section className="diag-strip ref-bottom" aria-label="System telemetry">
+      <div className="strip-col strip-left">
+        <div className="world-panel ref-panel">
           <div className="strip-head">
             <span>GLOBAL NETWORK</span>
             <span className="strip-tag">{online ? 'LINKED' : 'OFFLINE'}</span>
           </div>
           <div className="world-body">
-            <svg className="world-map" viewBox="0 0 150 68" aria-hidden="true">
+            <svg className="world-map" viewBox="0 0 150 68" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
               <defs>
                 <linearGradient id="worldFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#7fd0ff" />
-                  <stop offset="1" stopColor="#1c66cf" />
+                  <stop offset="0" stopColor="#a4ddff" />
+                  <stop offset="0.45" stopColor="#3d9cff" />
+                  <stop offset="1" stopColor="#1357bf" />
                 </linearGradient>
                 <pattern id="worldDots" width="3" height="3" patternUnits="userSpaceOnUse">
-                  <circle cx="1" cy="1" r="0.62" fill="rgba(190,230,255,0.55)" />
+                  <circle cx="1" cy="1" r="0.6" fill="rgba(210,238,255,0.5)" />
                 </pattern>
                 <g id="worldShapes">
                   <path d="M7 14 12 9 21 6 31 7 40 6 49 9 46 14 53 15 49 20 42 19 41 25 45 29 43 34 39 32 35 38 31 35 27 31 22 27 18 23 11 19Z" />
@@ -445,7 +475,7 @@ export function DiagnosticStrip({ health, media, online = true }) {
                 </clipPath>
               </defs>
               <g className="world-land">
-                <use href="#worldShapes" fill="url(#worldFill)" fillOpacity="0.72" />
+                <use href="#worldShapes" fill="url(#worldFill)" fillOpacity="0.92" />
                 <rect width="150" height="68" fill="url(#worldDots)" clipPath="url(#worldClip)" />
               </g>
               <g className="map-grid" aria-hidden="true">
@@ -477,7 +507,7 @@ export function DiagnosticStrip({ health, media, online = true }) {
             </div>
           </div>
         </div>
-        <div className="net-panel traffic-box">
+        <div className="net-panel traffic-box ref-panel">
           <div className="strip-head">
             <span>NETWORK TRAFFIC DOWN</span>
             <span className="strip-tag">LIVE</span>
@@ -489,38 +519,33 @@ export function DiagnosticStrip({ health, media, online = true }) {
             </svg>
           </div>
           <div className="net-reads">
-            <span>
-              DOWN <strong>{down} KB/S</strong>
-            </span>
-            <span>
-              TOTAL <strong>4.8 GB</strong>
-            </span>
+            <span>DOWN <strong>{down} KB/S</strong></span>
+            <span>TOTAL <strong>4.8 GB</strong></span>
           </div>
         </div>
       </div>
 
-      <div className="strip-col">
-        <div className="bin-panel">
-          <svg className="bin-cube" viewBox="0 0 44 44" aria-hidden="true">
-            <path d="M22 4 38 13v18L22 40 6 31V13z" fill="none" stroke="rgba(140,190,255,0.55)" strokeWidth="1.2" />
-            <path d="M6 13l16 9 16-9M22 22v18" fill="none" stroke="rgba(140,190,255,0.45)" strokeWidth="1" />
-            <path d="M13 17.5l16-9M13 26.5l16-9" fill="none" stroke="rgba(70,155,255,0.8)" strokeWidth="2.2" />
-          </svg>
-          <div className="bin-copy">
-            <span className="bin-eyebrow">RECYCLE BIN</span>
-            <span className="bin-line">
-              CAPACITY <b>104 GB</b>
-            </span>
-            <strong>{media?.playing ? 'AUDIO ACTIVE' : 'STANDBY'}</strong>
+      <div className="strip-col strip-mid">
+        <div className="mid-widgets">
+          <div className="bin-panel ref-panel">
+            <svg className="bin-cube" viewBox="0 0 44 44" aria-hidden="true">
+              <path d="M22 4 38 13v18L22 40 6 31V13z" fill="none" stroke="rgba(150,200,255,0.7)" strokeWidth="1.2" />
+              <path d="M6 13l16 9 16-9M22 22v18" fill="none" stroke="rgba(140,190,255,0.55)" strokeWidth="1" />
+              <path d="M13 17.5l16-9M13 26.5l16-9" fill="none" stroke="rgba(70,155,255,0.9)" strokeWidth="2.2" />
+            </svg>
+            <div className="bin-copy">
+              <span className="bin-eyebrow">RECYCLE BIN</span>
+              <span className="bin-line">CAPACITY <b>104 GB</b></span>
+              <strong>STANDBY</strong>
+            </div>
+            <span className="bin-size">129.6 <small>KB</small></span>
           </div>
-          <span className="bin-size">
-            129.8 <small>KB</small>
-          </span>
+          <MusicPanel media={media} onControl={onMusicControl || (() => {})} busy={musicBusy} />
         </div>
-        <div className="net-panel traffic-box is-tall">
+        <div className="net-panel traffic-box is-tall ref-panel">
           <div className="strip-head">
             <span>NETWORK TRAFFIC</span>
-            <span className="strip-tag">{online ? 'ACTIVE' : 'DOWN'}</span>
+            <span className="strip-tag">ACTIVE</span>
           </div>
           <div className="net-chart">
             <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
@@ -529,22 +554,16 @@ export function DiagnosticStrip({ health, media, online = true }) {
             </svg>
           </div>
           <div className="net-reads">
-            <span>
-              DOWN <strong>{down} KB/S</strong>
-            </span>
-            <span>
-              UP <strong>{up} KB/S</strong>
-            </span>
-            <span>
-              MEM <strong>{memCount}</strong>
-            </span>
+            <span>DOWN <strong>{down} KB/S</strong></span>
+            <span>UP <strong>{up} KB/S</strong></span>
+            <span>CORES <strong>{(health?.backend?.cores || 16)} LOGICAL</strong></span>
           </div>
         </div>
       </div>
 
-      <div className="strip-col">
+      <div className="strip-col strip-right">
         <div className="status-panels">
-          <div className="perf-card">
+          <div className="perf-card ref-panel">
             <div className="perf-icon" aria-hidden="true">
               <svg viewBox="0 0 36 36">
                 <circle cx="18" cy="18" r="14" className="perf-ring" />
@@ -557,13 +576,11 @@ export function DiagnosticStrip({ health, media, online = true }) {
                 <span>ARC OUTPUT</span>
                 <strong>{power}%</strong>
               </div>
-              <div className="hud-bar">
-                <i style={{ width: `${power}%` }} />
-              </div>
+              <div className="hud-bar"><i style={{ width: `${power}%` }} /></div>
               <span className="perf-note">REACTOR STABLE</span>
             </div>
           </div>
-          <div className="perf-card">
+          <div className="perf-card ref-panel">
             <div className="perf-icon" aria-hidden="true">
               <svg viewBox="0 0 36 36">
                 <circle cx="18" cy="18" r="14" className="perf-ring" />
@@ -576,14 +593,12 @@ export function DiagnosticStrip({ health, media, online = true }) {
                 <span>THERMAL LOAD</span>
                 <strong>{thermal}%</strong>
               </div>
-              <div className="hud-bar is-warm">
-                <i style={{ width: `${thermal}%` }} />
-              </div>
+              <div className="hud-bar is-warm"><i style={{ width: `${thermal}%` }} /></div>
               <span className="perf-note">COOLANT NOMINAL</span>
             </div>
           </div>
         </div>
-        <div className="net-panel traffic-box">
+        <div className="net-panel traffic-box ref-panel">
           <div className="strip-head">
             <span>NETWORK TRAFFIC UP</span>
             <span className="strip-tag">LIVE</span>
@@ -595,12 +610,8 @@ export function DiagnosticStrip({ health, media, online = true }) {
             </svg>
           </div>
           <div className="net-reads">
-            <span>
-              UP <strong>{up} KB/S</strong>
-            </span>
-            <span>
-              NODE <strong>{online ? '0x7F' : 'OFFLINE'}</strong>
-            </span>
+            <span>UP <strong>{up} KB/S</strong></span>
+            <span>NODE <strong>{online ? '0x7F' : 'OFFLINE'}</strong></span>
           </div>
         </div>
       </div>

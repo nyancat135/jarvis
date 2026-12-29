@@ -1,5 +1,5 @@
 /* J.A.R.V.I.S. web service worker: caches the app shell so it opens like an app. */
-const CACHE = 'jarvis-web-v8';
+const CACHE = 'jarvis-web-v9';
 const SHELL = [
   '/',
   '/index.html',

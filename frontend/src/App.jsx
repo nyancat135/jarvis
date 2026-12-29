@@ -27,7 +27,7 @@ import LogPanel from './components/LogPanel.jsx';
 import ActivityPanel from './components/ActivityPanel.jsx';
 import Composer from './components/Composer.jsx';
 import SettingsPanel from './components/SettingsPanel.jsx';
-import { DiagnosticsPanel, MusicPanel, GpuRack, DiagnosticStrip } from './components/StarkPanels.jsx';
+import { DiagnosticsPanel, GpuRack, DiagnosticStrip } from './components/StarkPanels.jsx';
 
 // Set by the Electron preload script. Normal browsers do not have it.
 const DESKTOP_BRIDGE = typeof window !== 'undefined' ? window.jarvisDesktop || null : null;
@@ -125,8 +125,8 @@ export default function App() {
   const [mediaBusy, setMediaBusy] = useState(false);
   const [sessionStart] = useState(() => Date.now());
 
-  const [leftOpen, setLeftOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 1020 : true));
-  const [rightOpen, setRightOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 1020 : true));
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -899,7 +899,7 @@ export default function App() {
   const greetingLine = `${timeGreeting()}, ${assistantTitle}`.toUpperCase();
 
   return (
-    <div className="app">
+    <div className="app ref-app">
       <div className="ambient" aria-hidden="true">
         <div className="ambient-glow glow-cyan" />
         <div className="ambient-glow glow-amber" />
@@ -910,7 +910,36 @@ export default function App() {
         <div className="frame-corner bl" />
         <div className="frame-corner br" />
       </div>
-      <div className="reactor-rings" aria-hidden="true"><i /><i /></div>
+      <svg className="chrome-arcs" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="bezelBody" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#05070a" />
+            <stop offset="0.45" stopColor="#151b22" />
+            <stop offset="0.72" stopColor="#090c10" />
+            <stop offset="1" stopColor="#020304" />
+          </linearGradient>
+          <linearGradient id="bezelEdge" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#aab6c2" stopOpacity="0" />
+            <stop offset="0.16" stopColor="#98a5b1" stopOpacity="0.55" />
+            <stop offset="0.5" stopColor="#e1e9ef" stopOpacity="0.75" />
+            <stop offset="0.84" stopColor="#8b98a4" stopOpacity="0.5" />
+            <stop offset="1" stopColor="#8b98a4" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="bezelBare" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#161c23" stopOpacity="0" />
+            <stop offset="0.2" stopColor="#3a444f" stopOpacity="0.9" />
+            <stop offset="0.5" stopColor="#566370" stopOpacity="0.95" />
+            <stop offset="0.8" stopColor="#39434d" stopOpacity="0.85" />
+            <stop offset="1" stopColor="#161c23" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d="M78 -30 C 34 120, 14 300, 16 450 C 14 600, 34 780, 78 930" fill="none" stroke="url(#bezelBody)" strokeWidth="36" />
+        <path d="M97 -30 C 53 120, 33 300, 35 450 C 33 600, 53 780, 97 930" fill="none" stroke="url(#bezelEdge)" strokeWidth="1.6" />
+        <path d="M120 -30 C 74 122, 52 300, 54 450 C 52 600, 74 778, 120 930" fill="none" stroke="url(#bezelBare)" strokeWidth="2.2" />
+        <path d="M1522 -30 C 1566 120, 1586 300, 1584 450 C 1586 600, 1566 780, 1522 930" fill="none" stroke="url(#bezelBody)" strokeWidth="36" />
+        <path d="M1503 -30 C 1547 120, 1567 300, 1565 450 C 1567 600, 1547 780, 1503 930" fill="none" stroke="url(#bezelEdge)" strokeWidth="1.6" />
+        <path d="M1480 -30 C 1526 122, 1548 300, 1546 450 C 1548 600, 1526 778, 1480 930" fill="none" stroke="url(#bezelBare)" strokeWidth="2.2" />
+      </svg>
 
       <header className="topbar">
         <div className="brand">
@@ -923,17 +952,26 @@ export default function App() {
 
         <div className="stark-title" aria-label="Stark Industries">
           <h1>STARK INDUSTRIES</h1>
-          <svg className="stark-rule" viewBox="0 0 520 22" preserveAspectRatio="none" aria-hidden="true">
+          <svg className="stark-rule" viewBox="0 0 900 74" preserveAspectRatio="none" aria-hidden="true">
             <defs>
-              <linearGradient id="ruleMetal" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#6b747d" stopOpacity="0.25" />
-                <stop offset="0.3" stopColor="#cfd6dc" />
-                <stop offset="0.74" stopColor="#eef1f4" />
-                <stop offset="1" stopColor="#8c959e" />
+              <linearGradient id="swooshMetal" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#2b3036" />
+                <stop offset="0.22" stopColor="#9aa3ab" />
+                <stop offset="0.48" stopColor="#e6ebef" />
+                <stop offset="0.7" stopColor="#8e979f" />
+                <stop offset="0.86" stopColor="#f1f4f7" />
+                <stop offset="1" stopColor="#7e878f" />
+              </linearGradient>
+              <linearGradient id="swooshShade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
+                <stop offset="0.45" stopColor="#ffffff" stopOpacity="0.06" />
+                <stop offset="1" stopColor="#000000" stopOpacity="0.45" />
               </linearGradient>
             </defs>
-            <path d="M4 16 H455 L514 2" fill="none" stroke="url(#ruleMetal)" strokeWidth="3.2" strokeLinejoin="round" />
-            <path d="M466 16 L503 6" fill="none" stroke="url(#ruleMetal)" strokeWidth="1.6" opacity="0.85" />
+            <path d="M8 58 H600 L778 12 L818 16 L644 66 H8 Z" fill="url(#swooshMetal)" />
+            <path d="M8 58 H600 L778 12 L818 16 L644 66 H8 Z" fill="url(#swooshShade)" />
+            <path d="M642 70 L836 22 L852 24 L660 74 Z" fill="#7f8890" opacity="0.85" />
+            <path d="M560 60 H596 L660 42 L642 52 Z" fill="#ffffff" opacity="0.38" />
           </svg>
           <span>J.A.R.V.I.S. Diagnostic Interface</span>
         </div>
@@ -999,13 +1037,9 @@ export default function App() {
       </header>
 
       <main className={`workspace ${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
-        <div className="col-left">
-          <DiagnosticsPanel stateLabel={stateLabel} />
-          <MusicPanel media={media} onControl={handleMediaControl} busy={mediaBusy} />
-          <LogPanel messages={messages} interim={interim} listening={voice.listening || orbState === 'listening'} onClear={handleClear} clearing={clearing} />
-        </div>
+        <DiagnosticsPanel stateLabel={stateLabel} stateClass={stateClass} voiceNote={voiceNote} onVoiceNote={handleVoiceNoteClick} />
 
-        <section className="center-stage" aria-label="Jarvis interface">
+        <section className="center-stage ref-center" aria-label="Jarvis interface">
           <div className="stage-topline">
             <span>{greetingLine}</span>
             <span className="stage-topline-right">
@@ -1031,27 +1065,13 @@ export default function App() {
                 <span className="t-output">OUTPUT</span>
               </div>
             </div>
-
-            <div className="reactor-status">
-              <div className="banner-status">ALL SYSTEMS OPERATIONAL</div>
-              <div className={`state-pill ${stateClass}`} role="status" aria-live="polite">
-                <span className="state-dot" />
-                <span className="state-label">{stateLabel}</span>
-                <span className="state-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
-              </div>
-              {voiceNote && (
-                <button type="button" className={`voice-note ${voiceNote.tone}`} onClick={handleVoiceNoteClick}>
-                  {voiceNote.text}
-                </button>
-              )}
-            </div>
           </div>
+        </section>
 
+        <div className="stage-bottom">
           <div className={`stage-caption ${orbState === 'listening' || voice.listening ? 'is-interim' : ''} ${caption.length > 150 ? 'is-long' : ''}`} aria-live="polite">
             {caption}
           </div>
-
-          <div className="stage-bottom">
             {activeAction && (
               <div className="confirm-bar" role="alertdialog" aria-label="Action awaiting confirmation">
                 <div className="confirm-icon">
@@ -1112,28 +1132,36 @@ export default function App() {
                 {voice.supported ? 'Voice input ready' : 'Type-only browser'}
               </span>
               <span className="hint-right">
-                Wake word <strong>“{settings?.wakeWord || 'Jarvis'}”</strong>
+                Wake <strong>“{settings?.wakeWord || 'Jarvis'}”</strong>
               </span>
             </div>
-          </div>
-        </section>
-
-        <div className="col-right">
-          <GpuRack />
-          <ActivityPanel
-            activities={activities}
-            health={health}
-            voiceChannel={voiceChannel}
-            scanning={scanning || !!health.apps?.scanning}
-            onRescan={() => {
-              handleRescan().catch(() => {});
-            }}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
         </div>
+
+        <GpuRack />
+
+        <LogPanel messages={messages} interim={interim} listening={voice.listening || orbState === 'listening'} onClear={handleClear} clearing={clearing} />
+        <ActivityPanel
+          activities={activities}
+          health={health}
+          voiceChannel={voiceChannel}
+          scanning={scanning || !!health.apps?.scanning}
+          onRescan={() => {
+            handleRescan().catch(() => {});
+          }}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
       </main>
 
-      <DiagnosticStrip health={health} media={media} online={wsConnected} />
+      <DiagnosticStrip health={health} media={media} online={wsConnected} onMusicControl={handleMediaControl} musicBusy={mediaBusy} />
+
+      <div className="corner-dial" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <circle cx="0" cy="120" r="78" className="cd-ring" />
+          <circle cx="0" cy="120" r="62" className="cd-ring is-dash" />
+          <circle cx="0" cy="120" r="44" className="cd-ring is-bright" strokeDasharray="70 206" />
+          <path d="M0 76 L54 118" className="cd-hand" />
+        </svg>
+      </div>
 
       <footer className="telemetry">
         <div className="telemetry-group">

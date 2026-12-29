@@ -55,7 +55,7 @@ export default function ActivityPanel({ activities, health, voiceChannel, onResc
   }, [health, voiceChannel]);
 
   return (
-    <aside className="hud-panel panel-right" aria-label="Activity feed">
+    <aside id="statusPanel" className="hud-panel panel-right status-drawer" aria-label="Activity feed">
       <div className="panel-head">
         <div className="panel-title">
           <Activity size={13} strokeWidth={1.8} />

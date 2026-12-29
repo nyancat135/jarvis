@@ -92,8 +92,8 @@ const state = {
   lastSpeechText: '',
   health: null,
   online: true,
-  leftOpen: typeof window !== 'undefined' ? window.innerWidth > 1020 : true,
-  rightOpen: typeof window !== 'undefined' ? window.innerWidth > 1020 : true,
+  leftOpen: false,
+  rightOpen: false,
   lastAction: null,
   infoOpen: false,
   installPrompt: null,
@@ -1498,10 +1498,10 @@ function buildTelemetry() {
   if (els.gpuRack) {
     els.gpuRack.textContent = '';
     telemetry.gpus = [];
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < 9; i += 1) {
       const box = document.createElement('div');
       box.className = 'gpu-box';
-      const name = `GPU${i + 1}`;
+      const name = `CPU ${String(i + 1).padStart(2, '0')}`;
       const seed = (i * 37 + 19) % 53;
       const load = 22 + seed + (i % 3) * 6;
       const points = [];
@@ -1511,14 +1511,12 @@ function buildTelemetry() {
       }
       box.innerHTML = `
         <div class="gpu-main">
-          <span class="gpu-name">${name}<i>TELEMETRY</i></span>
+          <span class="gpu-name">${name}<i>LIVE</i></span>
           <svg class="gpu-chart" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="gpu-area" points=""/><polyline class="gpu-line" points=""/></svg>
         </div>
         <div class="gpu-stats">
           <span class="gpu-stat"><small>USAGE</small><b class="gpu-pct">0%</b></span>
-          <span class="gpu-stat"><small>MEM</small><b class="gpu-mem">0%</b></span>
           <span class="gpu-stat"><small>TEMP</small><b class="gpu-temp">0°C</b></span>
-          <span class="gpu-stat"><small>CLK</small><b class="gpu-clk">0.0G</b></span>
         </div>`;
       els.gpuRack.appendChild(box);
       const gpu = {
@@ -1528,17 +1526,13 @@ function buildTelemetry() {
         line: box.querySelector('.gpu-line'),
         area: box.querySelector('.gpu-area'),
         pct: box.querySelector('.gpu-pct'),
-        mem: box.querySelector('.gpu-mem'),
         temp: box.querySelector('.gpu-temp'),
-        clk: box.querySelector('.gpu-clk'),
       };
       telemetry.gpus.push(gpu);
       gpu.line.setAttribute('points', stripPoints(gpu.points, 100));
       gpu.area.setAttribute('points', areaPoints(gpu.points, 100));
       gpu.pct.textContent = `${Math.round(load)}%`;
-      gpu.mem.textContent = `${Math.round(32 + load * 0.42)}%`;
       gpu.temp.textContent = `${Math.round(52 + load * 0.22)}°C`;
-      gpu.clk.textContent = `${(1.05 + load * 0.008).toFixed(2)}G`;
     }
   }
 
@@ -1584,9 +1578,7 @@ function telemetryTick() {
     const level = Math.max(6, Math.min(98, Math.round(gpu.base + Math.sin(phase * 1.3 + i) * 7)));
     gpu.box.classList.toggle('is-hot', level > 74);
     gpu.pct.textContent = `${level}%`;
-    gpu.mem.textContent = `${Math.round(32 + level * 0.42)}%`;
     gpu.temp.textContent = `${Math.round(50 + level * 0.24)}°C`;
-    gpu.clk.textContent = `${(1.05 + level * 0.008).toFixed(2)}G`;
   }
 
   for (const ghost of telemetry.ghosts || []) {
