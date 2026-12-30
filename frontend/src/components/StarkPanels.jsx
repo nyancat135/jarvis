@@ -78,45 +78,65 @@ export function DiagnosticsPanel({ stateLabel = 'System online', stateClass = 'i
 
   return (
     <section className="diag-panel ref-suit" aria-label="Suit diagnostics">
-      <svg className="suit-frame" viewBox="0 0 340 520" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="suitEdge" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#e4edf5" stopOpacity="0.82" />
-            <stop offset="0.4" stopColor="#7da9d8" stopOpacity="0.55" />
-            <stop offset="0.75" stopColor="#dfe9f2" stopOpacity="0.7" />
-            <stop offset="1" stopColor="#6f9dca" stopOpacity="0.45" />
-          </linearGradient>
-          <linearGradient id="suitGlass" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#1a2634" stopOpacity="0.78" />
-            <stop offset="0.45" stopColor="#070d15" stopOpacity="0.86" />
-            <stop offset="1" stopColor="#03070c" stopOpacity="0.92" />
-          </linearGradient>
-          <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#8ed8ff" stopOpacity="0.38" />
-            <stop offset="0.5" stopColor="#2b82de" stopOpacity="0.18" />
-            <stop offset="1" stopColor="#113f7c" stopOpacity="0.05" />
-          </linearGradient>
-          <radialGradient id="bodyGlow" cx="50%" cy="42%" r="58%">
-            <stop offset="0" stopColor="#3d9dff" stopOpacity="0.36" />
-            <stop offset="1" stopColor="#3d9dff" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="armorFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#9fe2ff" stopOpacity="0.3" />
-            <stop offset="1" stopColor="#1f6fd0" stopOpacity="0.08" />
-          </linearGradient>
-        </defs>
-        <polygon points="66,2 338,2 338,428 302,518 16,518 2,474 2,286 20,128 54,42" fill="url(#suitGlass)" stroke="url(#suitEdge)" strokeWidth="1.6" />
-        <polyline points="20,128 2,286 2,474 16,518 302,518 338,428" fill="none" stroke="#8ec8ff" strokeOpacity="0.28" strokeWidth="1" />
-        <path d="M18 132 L60 46 L70 6" fill="none" stroke="#dce8f3" strokeOpacity="0.65" strokeWidth="1" />
-        <path d="M4 470 L18 514 L302 514" fill="none" stroke="#63b2ff" strokeOpacity="0.5" strokeWidth="1.2" />
-      </svg>
+      <div className="suit-scale">
+        <svg className="suit-frame" viewBox="0 0 400 594" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="suitEdge" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#eef4fa" stopOpacity="0.9" />
+              <stop offset="0.4" stopColor="#8bb8e4" stopOpacity="0.62" />
+              <stop offset="0.75" stopColor="#e4edf5" stopOpacity="0.78" />
+              <stop offset="1" stopColor="#6f9dca" stopOpacity="0.5" />
+            </linearGradient>
+            <linearGradient id="suitGlass" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#172433" stopOpacity="0.82" />
+              <stop offset="0.42" stopColor="#07101b" stopOpacity="0.86" />
+              <stop offset="1" stopColor="#02060b" stopOpacity="0.93" />
+            </linearGradient>
+            <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#a8e4ff" stopOpacity="0.4" />
+              <stop offset="0.5" stopColor="#2f86e2" stopOpacity="0.2" />
+              <stop offset="1" stopColor="#113f7c" stopOpacity="0.06" />
+            </linearGradient>
+            <radialGradient id="bodyGlow" cx="50%" cy="42%" r="58%">
+              <stop offset="0" stopColor="#3d9dff" stopOpacity="0.4" />
+              <stop offset="1" stopColor="#3d9dff" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="armorFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#b4eaff" stopOpacity="0.4" />
+              <stop offset="1" stopColor="#1f6fd0" stopOpacity="0.1" />
+            </linearGradient>
+          </defs>
+          <polygon points="244,2 394,62 394,560 364,592 112,592 4,506 4,322" fill="url(#suitGlass)" stroke="url(#suitEdge)" strokeWidth="1.8" />
+          <polyline points="15,334 15,500 118,581 360,581 383,556 383,72" fill="none" stroke="#7cc4ff" strokeOpacity="0.32" strokeWidth="1" />
+          <path d="M244 2 L383 58" fill="none" stroke="#ffffff" strokeOpacity="0.22" strokeWidth="1" />
+          <path d="M244 2 L4 322" fill="none" stroke="#e4eff9" strokeOpacity="0.7" strokeWidth="1.5" />
+          <path d="M219 35 L9 306" fill="none" stroke="#8ec4f4" strokeOpacity="0.25" strokeWidth="1" />
+          <circle cx="4" cy="322" r="3.2" fill="#d6ecff" />
+          <circle cx="244" cy="2" r="3.2" fill="#d6ecff" />
+          <circle cx="394" cy="62" r="2.6" fill="#bfe2ff" />
+          <circle cx="364" cy="592" r="2.6" fill="#bfe2ff" />
+          <circle cx="112" cy="592" r="2.6" fill="#bfe2ff" />
+          <path d="M394 548 L376 586" fill="none" stroke="#8ec8ff" strokeOpacity="0.5" strokeWidth="1.2" />
+          <path d="M4 492 L24 514" fill="none" stroke="#63b2ff" strokeOpacity="0.6" strokeWidth="1.2" />
+        </svg>
 
-      <div className="diag-rail" aria-hidden="true"><span>SUIT DIAGNOSTICS</span></div>
+        <div className="diag-rail" aria-hidden="true"><span>SUIT DIAGNOSTICS</span></div>
 
-      <div className="suit-inner">
-        <div className="suit-eyebrow"><span>MARK VII // BIO TELEMETRY</span><span>LIVE</span></div>
+        <div className="suit-inner">
+          <div className="suit-eyebrow"><span>MARK VII // BIO TELEMETRY</span><span>LIVE</span></div>
 
-        <div className="suit-main">
+          <div className="run-gauge" aria-hidden="true">
+            <svg viewBox="0 0 136 136">
+              <circle cx="68" cy="68" r="52" className="rg-track" />
+              <circle cx="68" cy="68" r="52" className="rg-arc" strokeDasharray={dash} />
+              <g>{gaugeTicks}</g>
+            </svg>
+            <div className="rg-copy">
+              <span>{gaugePct}%</span>
+              <strong>{running ? 'RUNNING' : 'STANDBY'}</strong>
+            </div>
+          </div>
+
           <div className="suit-gauges" aria-hidden="true">
             <div className="sg-col">
               <span className="sg-label">HEARTRATE</span>
@@ -136,113 +156,120 @@ export function DiagnosticsPanel({ stateLabel = 'System online', stateClass = 'i
           </div>
 
           <div className="suit-figure">
-            <div className="run-gauge" aria-hidden="true">
-              <svg viewBox="0 0 136 136">
-                <circle cx="68" cy="68" r="52" className="rg-track" />
-                <circle cx="68" cy="68" r="52" className="rg-arc" strokeDasharray={dash} />
-                <g>{gaugeTicks}</g>
-              </svg>
-              <div className="rg-copy">
-                <span>{gaugePct}%</span>
-                <strong>{running ? 'RUNNING' : 'STANDBY'}</strong>
-              </div>
-            </div>
-
-            <svg className="body-wire" viewBox="0 0 140 190" aria-hidden="true">
-              <ellipse cx="70" cy="88" rx="60" ry="88" fill="url(#bodyGlow)" />
+            <svg className="body-wire" viewBox="0 0 200 340" aria-hidden="true">
+              <defs>
+                <path id="bwHelmet" d="M100 6 C86 6 78 16 78 30 L80 44 L88 55 L100 61 L112 55 L120 44 L122 30 C122 16 114 6 100 6 Z" />
+                <path id="bwChest" d="M78 63 L100 69 L122 63 L130 78 L127 96 L122 112 L114 123 L86 123 L78 112 L73 96 L70 78 Z" />
+                <path id="bwAbs" d="M86 123 L114 123 L116 136 L112 153 L88 153 L84 136 Z" />
+                <path id="bwPelvis" d="M84 153 L116 153 L123 165 L119 177 L108 184 L100 173 L92 184 L81 177 L77 165 Z" />
+                <path id="bwUpperArmL" d="M60 76 L47 84 L36 106 L27 125 L40 133 L50 111 L64 94 Z" />
+                <path id="bwUpperArmR" d="M140 76 L153 84 L164 106 L173 125 L160 133 L150 111 L136 94 Z" />
+                <path id="bwElbowL" d="M27 125 L40 133 L37 146 L23 137 Z" />
+                <path id="bwElbowR" d="M173 125 L160 133 L163 146 L177 137 Z" />
+                <path id="bwForeL" d="M23 137 L37 146 L33 177 L19 171 Z" />
+                <path id="bwForeR" d="M177 137 L163 146 L167 177 L181 171 Z" />
+                <path id="bwFistL" d="M19 171 L33 177 L34 192 L25 201 L12 193 L11 179 Z" />
+                <path id="bwFistR" d="M181 171 L167 177 L166 192 L175 201 L188 193 L189 179 Z" />
+                <path id="bwThighL" d="M78 177 L72 202 L68 234 L89 236 L93 205 L95 181 Z" />
+                <path id="bwThighR" d="M122 177 L128 202 L132 234 L111 236 L107 205 L105 181 Z" />
+                <path id="bwKneeL" d="M67 234 L90 236 L88 252 L71 252 L64 244 Z" />
+                <path id="bwKneeR" d="M133 234 L110 236 L112 252 L129 252 L136 244 Z" />
+                <path id="bwShinL" d="M71 252 L88 252 L85 291 L70 294 L66 272 Z" />
+                <path id="bwShinR" d="M129 252 L112 252 L115 291 L130 294 L134 272 Z" />
+                <path id="bwBootL" d="M70 294 L85 291 L89 312 L96 327 L72 331 L64 318 Z" />
+                <path id="bwBootR" d="M130 294 L115 291 L111 312 L104 327 L128 331 L136 318 Z" />
+              </defs>
+              <ellipse cx="100" cy="165" rx="92" ry="158" fill="url(#bodyGlow)" />
               <g className="bw-fill">
-                <path d="M58 48l12-5 12 5 11 2 9 8 8 20 7 24-7 6-7-14 2 34-4 22H39l-4-22 2-34-7 14-7-6 7-24 8-20 9-8z" />
-                <path d="M42 100h56l-3 24-7 28-5 28h-9l-5-27-5 27h-9l-5-28-7-28z" />
-                <path d="M53 76l17 6 17-6-3 22-14 8-14-8z" fill="url(#armorFill)" />
-                <path d="M56 112l14 5 14-5-3 14-11 5-11-5z" fill="url(#armorFill)" />
-              </g>
-              <g className="bw-frame">
-                <path d="M56 31c0-13 6-21 14-21s14 8 14 21l3 8-4 10-3 7-10 4-10-4-3-7-4-10z" />
-                <path d="M57 30l6-4 7 2 7-2 6 4M59 27h22M63 23v9M77 23v9M64 37l6 3 6-3M62 43l8 4 8-4M70 40v11" />
-                <path d="M60 53l10 5 10-5" />
-                <path d="M54 55l16 6 16-6M48 61l10-2 12 2 12-2 10 2 10 11 6 17 7 24-8 6-8-15-1-1-2 17 2 19-2 12-14 4-14-5H56l-14-9-3-12 2-19-2-17-1 1-8 15-8-6 7-24 6-17z" />
-                <path d="M49 69l21 7 21-7M46 80l24 7 24-7M45 92l25 7 25-7M47 103l23 6 23-6" />
-                <path d="M70 64v45M57 72l13 6 13-6M55 83l15 6 15-6M55 95l15 5 15-5" />
-                <path d="M58 68c5 2 8 2 12 0s7-2 12 0M62 75h16M63 86h14M63 97h14" />
-                <path d="M35 68l-9 11-8 25-4 19 3 10 8-1 6-22 6-17" />
-                <path d="M105 68l9 11 8 25 4 19-3 10-8-1-6-22-6-17" />
-                <path d="M28 86l10 4M112 86l-10 4M21 103l11 4M119 103l-11 4M18 115l10 3M122 115l-10 3" />
-                <circle cx="17" cy="126" r="4" /><circle cx="123" cy="126" r="4" />
-                <path d="M50 105h40l4 11-5 11H51l-5-11z" />
-                <path d="M58 109v14M70 108v17M82 109v14M52 117h36M60 122l10 7 10-7" />
-                <path d="M37 124l18 4 15-5 15 5 18-4-6 13-27 5-27-5z" />
-                <path d="M44 130l-4 26-2 32h14l3-24 4-24-1-12zM96 130l4 26 2 32H88l-3-24-4-24 1-12z" />
-                <path d="M70 134v25M57 136l13 4 13-4M49 148l21 4 21-4M56 156l14 4 14-4" />
-                <path d="M44 157l-3 10 6 3 11-1-1-10zM96 157l3 10-6 3-11-1 1-10z" />
-                <path d="M38 186h18l1-8-10-3-11 3zM102 186H84l-1-8 10-3 11 3z" />
-                <path d="M40 170h12M100 170H88M40 178h12M100 178H88" />
-                <path d="M51 138l5 22M89 138l-5 22" />
-              </g>
-              <g className="bw-grid">
-                <path d="M50 76h40M48 88h44M49 100h42M46 110l6 4M94 110l-6 4" />
-                <path d="M70 69v12M60 72l10 6 10-6M62 93l8 5 8-5" />
-                <path d="M38 84l6 14M102 84l-6 14M29 112l5 10M111 112l-5 10" />
-                <path d="M42 140l10 6M98 140l-10 6M48 168h8M92 168h-8" />
-                <circle cx="43" cy="65" r="2.2" /><circle cx="97" cy="65" r="2.2" />
-                <circle cx="45" cy="129" r="1.6" /><circle cx="95" cy="129" r="1.6" />
-                <circle cx="42" cy="151" r="1.4" /><circle cx="98" cy="151" r="1.4" />
+                <use href="#bwHelmet" /><use href="#bwChest" /><use href="#bwAbs" /><use href="#bwPelvis" />
+                <use href="#bwUpperArmL" /><use href="#bwUpperArmR" /><use href="#bwElbowL" /><use href="#bwElbowR" />
+                <use href="#bwForeL" /><use href="#bwForeR" /><use href="#bwFistL" /><use href="#bwFistR" />
+                <use href="#bwThighL" /><use href="#bwThighR" /><use href="#bwKneeL" /><use href="#bwKneeR" />
+                <use href="#bwShinL" /><use href="#bwShinR" /><use href="#bwBootL" /><use href="#bwBootR" />
+                <path d="M84 26 L116 26 L112 40 L100 46 L88 40 Z" fill="url(#armorFill)" />
+                <path d="M80 82 L100 88 L120 82 L124 96 L100 102 L76 96 Z" fill="url(#armorFill)" />
               </g>
               <g className="bw-core">
-                <circle cx="70" cy="85" r="7.4" />
-                <circle cx="70" cy="85" r="4" />
-                <circle cx="70" cy="85" r="1.8" />
-                <path d="M70 73v5M70 92v5M58 85h5M77 85h5" />
+                <circle cx="100" cy="92" r="10" />
+                <circle cx="100" cy="92" r="6.6" />
+                <circle cx="100" cy="92" r="3.4" />
+                <circle cx="100" cy="92" r="1.4" />
+                <path d="M100 80v5M100 99v5M88 92h5M107 92h5" />
               </g>
-              <line className="bw-scan" x1="26" y1="18" x2="114" y2="18" />
+              <g className="bw-frame">
+                <use href="#bwHelmet" /><use href="#bwChest" /><use href="#bwAbs" /><use href="#bwPelvis" />
+                <use href="#bwUpperArmL" /><use href="#bwUpperArmR" /><use href="#bwElbowL" /><use href="#bwElbowR" />
+                <use href="#bwForeL" /><use href="#bwForeR" /><use href="#bwFistL" /><use href="#bwFistR" />
+                <use href="#bwThighL" /><use href="#bwThighR" /><use href="#bwKneeL" /><use href="#bwKneeR" />
+                <use href="#bwShinL" /><use href="#bwShinR" /><use href="#bwBootL" /><use href="#bwBootR" />
+                <path d="M88 55 L92 64 M112 55 L108 64 M93 62 H107" />
+                <path d="M84 26 L116 26 M86 31 L95 32 M114 31 L105 32 M88 41 L94 52 M112 41 L106 52 M100 46 V58" />
+                <path d="M100 69 V123 M78 82 L100 88 L122 82 M75 96 L100 102 L125 96 M80 112 L100 106 L120 112 M90 64 L100 68 L110 64" />
+              </g>
+              <g className="bw-grid">
+                <path d="M86 131 H114 M86 139 H114 M87 146 H113 M100 123 V153" />
+                <path d="M92 160 L100 171 L108 160 M100 153 V171 M82 168 H92 M118 168 H108" />
+                <path d="M52 90 L42 116 M148 90 L158 116 M34 112 L44 104 M166 112 L156 104 M25 152 H35 M165 152 H175" />
+                <path d="M15 184 H32 M18 191 H31 M185 184 H168 M182 191 H169" />
+                <path d="M76 196 H92 M74 210 H91 M72 224 H90 M124 196 H108 M126 210 H109 M128 224 H110" />
+                <path d="M68 243 H86 M132 243 H114 M69 262 H86 M68 276 H85 M131 262 H114 M132 276 H115" />
+                <path d="M67 310 H87 M72 320 H91 M113 310 H134 M109 320 H128" />
+                <circle cx="54" cy="83" r="1.9" /><circle cx="146" cy="83" r="1.9" />
+                <circle cx="31" cy="131" r="1.6" /><circle cx="169" cy="131" r="1.6" />
+                <circle cx="25" cy="176" r="1.4" /><circle cx="175" cy="176" r="1.4" />
+                <circle cx="80" cy="180" r="1.6" /><circle cx="120" cy="180" r="1.6" />
+                <circle cx="79" cy="244" r="1.6" /><circle cx="121" cy="244" r="1.6" />
+              </g>
+              <line className="bw-scan" x1="14" y1="12" x2="186" y2="12" />
             </svg>
           </div>
-        </div>
 
-        <div className="suit-readrow">
-          <span>HEART <b>{heart}</b> <small>BPM</small></span>
-          <span>TEMP <b>22.4</b> <small>°C</small></span>
-          <span>O2 <b>97</b> <small>%</small></span>
-          <span>AUX <b>{core}</b> <small>%</small></span>
-        </div>
+          <div className="suit-readrow">
+            <span>HEART <b>{heart}</b> <small>BPM</small></span>
+            <span>TEMP <b>22.4</b> <small>°C</small></span>
+            <span>O2 <b>97</b> <small>%</small></span>
+            <span>AUX <b>{core}</b> <small>%</small></span>
+          </div>
 
-        <div className="suit-wave-row">
-          <div className="wave-box">
-            <span className="wave-label">EKG</span>
-            <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
-              <path className="wave-line" d="M0 20h13l3-5 3 11 4-19 4 24 4-16 4 5h10l3-5 3 9 4-15 4 19 4-12 4 4h12l3-4 3 8 4-13 4 16 4-9 4 2h16" />
-            </svg>
-          </div>
-          <div className="wave-box">
-            <span className="wave-label">EEG</span>
-            <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
-              <path className="wave-line is-slow" d="M0 18c6-9 10 9 16 0s10 7 16 0 10-8 16 0 10 8 16 0 10-7 16 0 10 8 16 0 10-6 16 0 10 7 16 0" />
-            </svg>
-          </div>
-          <div className="wave-box is-warm">
-            <span className="wave-label">PWR</span>
-            <div className="power-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
-          </div>
-        </div>
-
-        <div className="suit-footer">
-          <div className="online-block">
-            <span className="online-cap">SUPPORT SYSTEMS OPERATIONAL</span>
-            <div className="online-badge">ONLINE</div>
-            <div className={`state-pill ${stateClass}`} role="status" aria-live="polite">
-              <span className="state-dot" />
-              <span className="state-label">{stateLabel}</span>
-              <span className="state-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+          <div className="suit-wave-row">
+            <div className="wave-box">
+              <span className="wave-label">EKG</span>
+              <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
+                <path className="wave-line" d="M0 20h13l3-5 3 11 4-19 4 24 4-16 4 5h10l3-5 3 9 4-15 4 19 4-12 4 4h12l3-4 3 8 4-13 4 16 4-9 4 2h16" />
+              </svg>
             </div>
-            {voiceNote && (
-              <button type="button" className={`voice-note ${voiceNote.tone}`} onClick={onVoiceNote}>
-                {voiceNote.text}
-              </button>
-            )}
+            <div className="wave-box">
+              <span className="wave-label">EEG</span>
+              <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
+                <path className="wave-line is-slow" d="M0 18c6-9 10 9 16 0s10 7 16 0 10-8 16 0 10 8 16 0 10-7 16 0 10 8 16 0 10-6 16 0 10 7 16 0" />
+              </svg>
+            </div>
+            <div className="wave-box is-warm">
+              <span className="wave-label">PWR</span>
+              <div className="power-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
+            </div>
           </div>
-          <div className="integrity-chip">
-            <span>SUIT INTEGRITY</span>
-            <strong>{integrity}%</strong>
-            <i className="suit-ticks" aria-hidden="true" />
+
+          <div className="suit-footer">
+            <div className="online-block">
+              <span className="online-cap">SUPPORT SYSTEMS OPERATIONAL</span>
+              <div className="online-badge">ONLINE</div>
+              <div className={`state-pill ${stateClass}`} role="status" aria-live="polite">
+                <span className="state-dot" />
+                <span className="state-label">{stateLabel}</span>
+                <span className="state-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+              </div>
+              {voiceNote && (
+                <button type="button" className={`voice-note ${voiceNote.tone}`} onClick={onVoiceNote}>
+                  {voiceNote.text}
+                </button>
+              )}
+            </div>
+            <div className="integrity-chip">
+              <span>SUIT INTEGRITY</span>
+              <strong>{integrity}%</strong>
+              <i className="suit-ticks" aria-hidden="true" />
+            </div>
           </div>
         </div>
       </div>

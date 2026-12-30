@@ -26,182 +26,189 @@
   </head>
   <body>
     <div id="app" class="app ref-app">
-      <div class="ambient" aria-hidden="true">
-        <div class="ambient-glow glow-cyan"></div>
-        <div class="ambient-glow glow-amber"></div>
-        <div class="ambient-grid"></div>
-        <div class="ambient-scan"></div>
-        <div class="frame-corner tl"></div>
-        <div class="frame-corner tr"></div>
-        <div class="frame-corner bl"></div>
-        <div class="frame-corner br"></div>
-      </div>
-
-      <svg class="chrome-arcs" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="bezelBody" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#05070a" />
-            <stop offset="0.45" stop-color="#151b22" />
-            <stop offset="0.72" stop-color="#090c10" />
-            <stop offset="1" stop-color="#020304" />
-          </linearGradient>
-          <linearGradient id="bezelEdge" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#aab6c2" stop-opacity="0" />
-            <stop offset="0.16" stop-color="#98a5b1" stop-opacity="0.55" />
-            <stop offset="0.5" stop-color="#e1e9ef" stop-opacity="0.75" />
-            <stop offset="0.84" stop-color="#8b98a4" stop-opacity="0.5" />
-            <stop offset="1" stop-color="#8b98a4" stop-opacity="0" />
-          </linearGradient>
-          <linearGradient id="bezelBare" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#161c23" stop-opacity="0" />
-            <stop offset="0.2" stop-color="#3a444f" stop-opacity="0.9" />
-            <stop offset="0.5" stop-color="#566370" stop-opacity="0.95" />
-            <stop offset="0.8" stop-color="#39434d" stop-opacity="0.85" />
-            <stop offset="1" stop-color="#161c23" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M78 -30 C 34 120, 14 300, 16 450 C 14 600, 34 780, 78 930" fill="none" stroke="url(#bezelBody)" stroke-width="36" />
-        <path d="M97 -30 C 53 120, 33 300, 35 450 C 33 600, 53 780, 97 930" fill="none" stroke="url(#bezelEdge)" stroke-width="1.6" />
-        <path d="M120 -30 C 74 122, 52 300, 54 450 C 52 600, 74 778, 120 930" fill="none" stroke="url(#bezelBare)" stroke-width="2.2" />
-        <path d="M1522 -30 C 1566 120, 1586 300, 1584 450 C 1586 600, 1566 780, 1522 930" fill="none" stroke="url(#bezelBody)" stroke-width="36" />
-        <path d="M1503 -30 C 1547 120, 1567 300, 1565 450 C 1567 600, 1547 780, 1503 930" fill="none" stroke="url(#bezelEdge)" stroke-width="1.6" />
-        <path d="M1480 -30 C 1526 122, 1548 300, 1546 450 C 1548 600, 1526 778, 1480 930" fill="none" stroke="url(#bezelBare)" stroke-width="2.2" />
-      </svg>
-
-      <header class="topbar ref-topbar">
-        <div class="brand">
-          <svg class="reactor-mark" width="25" height="25" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <defs>
-              <radialGradient id="reactorCore" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#ffffff" />
-                <stop offset="38%" stop-color="#8fd8ff" />
-                <stop offset="100%" stop-color="#2d8fff" stop-opacity="0.15" />
-              </radialGradient>
-            </defs>
-            <path d="M32 3 56 17v30L32 61 8 47V17L32 3Z" stroke="rgba(166,190,214,0.55)" stroke-width="1.6" fill="rgba(6,10,15,0.8)" />
-            <circle cx="32" cy="32" r="13" stroke="rgba(110,180,255,0.66)" stroke-width="1.6" />
-            <circle cx="32" cy="32" r="9.5" stroke="rgba(255,166,62,0.95)" stroke-width="2" stroke-dasharray="22 12" stroke-linecap="round" />
-            <circle cx="32" cy="32" r="5.5" fill="url(#reactorCore)" />
-            <circle cx="32" cy="32" r="2" fill="#ffffff" />
-          </svg>
-          <div class="brand-copy">
-            <h1>J.A.R.V.I.S.</h1>
-            <p>Diagnostic <span>//</span> Mark VII</p>
-          </div>
+      <div class="hud-stage">
+        <div class="ambient" aria-hidden="true">
+          <div class="ambient-glow glow-cyan"></div>
+          <div class="ambient-glow glow-amber"></div>
+          <div class="ambient-grid"></div>
+          <div class="ambient-scan"></div>
+          <div class="frame-corner tl"></div>
+          <div class="frame-corner tr"></div>
+          <div class="frame-corner bl"></div>
+          <div class="frame-corner br"></div>
         </div>
+
+        <svg class="chrome-arcs" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="bezelBody" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#05070a" />
+              <stop offset="0.42" stop-color="#1b232c" />
+              <stop offset="0.72" stop-color="#0b1016" />
+              <stop offset="1" stop-color="#020304" />
+            </linearGradient>
+            <linearGradient id="bezelEdge" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#aab6c2" stop-opacity="0" />
+              <stop offset="0.14" stop-color="#aebbc7" stop-opacity="0.65" />
+              <stop offset="0.5" stop-color="#eef4f9" stop-opacity="0.92" />
+              <stop offset="0.86" stop-color="#9aa7b3" stop-opacity="0.6" />
+              <stop offset="1" stop-color="#8b98a4" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="bezelBare" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#161c23" stop-opacity="0" />
+              <stop offset="0.18" stop-color="#3e4954" stop-opacity="0.9" />
+              <stop offset="0.5" stop-color="#6d7b89" stop-opacity="0.95" />
+              <stop offset="0.82" stop-color="#3e4954" stop-opacity="0.85" />
+              <stop offset="1" stop-color="#161c23" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M96 -30 C 44 120, 18 300, 20 450 C 18 600, 44 780, 96 930" fill="none" stroke="url(#bezelBody)" stroke-width="46" />
+          <path d="M118 -30 C 66 122, 40 300, 42 450 C 40 600, 66 778, 118 930" fill="none" stroke="url(#bezelEdge)" stroke-width="1.8" />
+          <path d="M144 -30 C 94 124, 68 302, 70 450 C 68 598, 94 776, 144 930" fill="none" stroke="url(#bezelBare)" stroke-width="2.4" />
+          <path d="M170 -30 C 122 126, 98 304, 100 450 C 98 596, 122 774, 170 930" fill="none" stroke="rgba(120,150,182,0.28)" stroke-width="1" />
+          <path d="M1504 -30 C 1556 120, 1582 300, 1580 450 C 1582 600, 1556 780, 1504 930" fill="none" stroke="url(#bezelBody)" stroke-width="46" />
+          <path d="M1482 -30 C 1534 122, 1560 300, 1558 450 C 1560 600, 1534 778, 1482 930" fill="none" stroke="url(#bezelEdge)" stroke-width="1.8" />
+          <path d="M1456 -30 C 1506 124, 1532 302, 1530 450 C 1532 598, 1506 776, 1456 930" fill="none" stroke="url(#bezelBare)" stroke-width="2.4" />
+          <path d="M1430 -30 C 1478 126, 1502 304, 1500 450 C 1502 596, 1478 774, 1430 930" fill="none" stroke="rgba(120,150,182,0.28)" stroke-width="1" />
+        </svg>
+
+        <header class="topbar ref-topbar">
+          <div class="brand">
+            <svg class="reactor-mark" width="25" height="25" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <defs>
+                <radialGradient id="reactorCore" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="38%" stop-color="#8fd8ff" />
+                  <stop offset="100%" stop-color="#2d8fff" stop-opacity="0.15" />
+                </radialGradient>
+              </defs>
+              <path d="M32 3 56 17v30L32 61 8 47V17L32 3Z" stroke="rgba(166,190,214,0.55)" stroke-width="1.6" fill="rgba(6,10,15,0.8)" />
+              <circle cx="32" cy="32" r="13" stroke="rgba(110,180,255,0.66)" stroke-width="1.6" />
+              <circle cx="32" cy="32" r="9.5" stroke="rgba(255,166,62,0.95)" stroke-width="2" stroke-dasharray="22 12" stroke-linecap="round" />
+              <circle cx="32" cy="32" r="5.5" fill="url(#reactorCore)" />
+              <circle cx="32" cy="32" r="2" fill="#ffffff" />
+            </svg>
+            <div class="brand-copy">
+              <h1>J.A.R.V.I.S.</h1>
+              <p>Diagnostic <span>//</span> Mark VII</p>
+            </div>
+          </div>
+
+          <div class="topbar-controls">
+            <div id="linkChip" class="link-chip is-online" title="Connected to the web core">
+              <span data-icon="wifi" data-size="12"></span>
+              <span class="chip-long">Web core online</span>
+              <span class="chip-short">Online</span>
+            </div>
+
+            <div id="ttsChip" class="tts-chip tone-cyan" title="Spoken replies use your browser voice.">
+              <span data-icon="volume2" data-size="12"></span>
+              <span class="chip-long">Browser voice</span>
+            </div>
+
+            <button id="voiceBtn" type="button" class="wake-btn voice-btn is-armed" aria-pressed="true" aria-label="Turn spoken replies off" title="Spoken replies are on. Tap to turn them off.">
+              <span data-icon="volume2" data-size="13"></span>
+              <span class="wake-label">Speak</span>
+              <span id="voiceState" class="wake-state">ON</span>
+            </button>
+
+            <button id="logToggle" type="button" class="panel-toggle" title="Toggle command log" aria-label="Toggle command log" aria-pressed="false">
+              <span data-icon="panel-left" data-size="14"></span>
+              <span>Log</span>
+            </button>
+            <button id="statusToggle" type="button" class="panel-toggle" title="Toggle web console" aria-label="Toggle web console" aria-pressed="false">
+              <span data-icon="panel-right" data-size="14"></span>
+              <span>Status</span>
+            </button>
+            <button id="infoBtn" type="button" class="panel-toggle settings-btn" title="Setup, install and help" aria-label="Open setup and install help">
+              <span data-icon="info" data-size="14"></span>
+              <span>Setup</span>
+            </button>
+
+            <div class="topbar-clock" title="Local time">
+              <span id="clockTime" class="clock-time">--:--</span>
+              <span id="clockDate" class="clock-date">---</span>
+            </div>
+          </div>
+        </header>
 
         <div class="stark-title" aria-label="Stark Industries">
           <h1>STARK INDUSTRIES</h1>
-          <svg class="stark-rule" viewBox="0 0 900 74" preserveAspectRatio="none" aria-hidden="true">
+          <svg class="stark-rule" viewBox="0 0 840 46" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="swooshMetal" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0" stop-color="#2b3036" />
-                <stop offset="0.22" stop-color="#9aa3ab" />
-                <stop offset="0.48" stop-color="#e6ebef" />
-                <stop offset="0.7" stop-color="#8e979f" />
-                <stop offset="0.86" stop-color="#f1f4f7" />
+                <stop offset="0.16" stop-color="#8c959d" />
+                <stop offset="0.42" stop-color="#eef2f5" />
+                <stop offset="0.62" stop-color="#8e979f" />
+                <stop offset="0.82" stop-color="#f3f6f9" />
                 <stop offset="1" stop-color="#7e878f" />
               </linearGradient>
               <linearGradient id="swooshShade" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color="#ffffff" stop-opacity="0.5" />
-                <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.06" />
-                <stop offset="1" stop-color="#000000" stop-opacity="0.45" />
+                <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.05" />
+                <stop offset="1" stop-color="#000000" stop-opacity="0.5" />
               </linearGradient>
             </defs>
-            <path d="M8 58 H600 L778 12 L818 16 L644 66 H8 Z" fill="url(#swooshMetal)" />
-            <path d="M8 58 H600 L778 12 L818 16 L644 66 H8 Z" fill="url(#swooshShade)" />
-            <path d="M642 70 L836 22 L852 24 L660 74 Z" fill="#7f8890" opacity="0.85" />
-            <path d="M560 60 H596 L660 42 L642 52 Z" fill="#ffffff" opacity="0.38" />
+            <rect x="64" y="31" width="480" height="3.4" fill="url(#swooshMetal)" />
+            <path d="M300 37 L764 2 L796 3 L812 12 L564 30 L346 39 Z" fill="url(#swooshMetal)" />
+            <path d="M300 37 L764 2 L796 3 L812 12 L564 30 L346 39 Z" fill="url(#swooshShade)" />
+            <path d="M560 39 L820 18 L828 21 L566 44 Z" fill="#8b959e" opacity="0.82" />
+            <path d="M760 4 L796 3 L806 8 L780 10 Z" fill="#ffffff" opacity="0.5" />
+            <rect x="64" y="31" width="480" height="1.1" fill="#ffffff" opacity="0.35" />
           </svg>
           <span>J.A.R.V.I.S. Diagnostic Interface</span>
         </div>
 
-        <div class="topbar-controls">
-          <div id="linkChip" class="link-chip is-online" title="Connected to the web core">
-            <span data-icon="wifi" data-size="12"></span>
-            <span class="chip-long">Web core online</span>
-            <span class="chip-short">Online</span>
-          </div>
+        <main id="workspace" class="workspace ref-workspace">
+          <!-- Left: angular suit diagnostics -->
+          <section class="diag-panel ref-suit" aria-label="Suit diagnostics">
+            <div class="suit-scale">
+              <svg class="suit-frame" viewBox="0 0 400 594" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="suitEdge" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#eef4fa" stop-opacity="0.9" />
+                    <stop offset="0.4" stop-color="#8bb8e4" stop-opacity="0.62" />
+                    <stop offset="0.75" stop-color="#e4edf5" stop-opacity="0.78" />
+                    <stop offset="1" stop-color="#6f9dca" stop-opacity="0.5" />
+                  </linearGradient>
+                  <linearGradient id="suitGlass" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#172433" stop-opacity="0.82" />
+                    <stop offset="0.42" stop-color="#07101b" stop-opacity="0.86" />
+                    <stop offset="1" stop-color="#02060b" stop-opacity="0.93" />
+                  </linearGradient>
+                  <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#a8e4ff" stop-opacity="0.4" />
+                    <stop offset="0.5" stop-color="#2f86e2" stop-opacity="0.2" />
+                    <stop offset="1" stop-color="#113f7c" stop-opacity="0.06" />
+                  </linearGradient>
+                  <radialGradient id="bodyGlow" cx="50%" cy="42%" r="58%">
+                    <stop offset="0" stop-color="#3d9dff" stop-opacity="0.4" />
+                    <stop offset="1" stop-color="#3d9dff" stop-opacity="0" />
+                  </radialGradient>
+                  <linearGradient id="armorFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#b4eaff" stop-opacity="0.4" />
+                    <stop offset="1" stop-color="#1f6fd0" stop-opacity="0.1" />
+                  </linearGradient>
+                </defs>
+                <polygon points="244,2 394,62 394,560 364,592 112,592 4,506 4,322" fill="url(#suitGlass)" stroke="url(#suitEdge)" stroke-width="1.8" />
+                <polyline points="15,334 15,500 118,581 360,581 383,556 383,72" fill="none" stroke="#7cc4ff" stroke-opacity="0.32" stroke-width="1" />
+                <path d="M244 2 L383 58" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1" />
+                <path d="M244 2 L4 322" fill="none" stroke="#e4eff9" stroke-opacity="0.7" stroke-width="1.5" />
+                <path d="M219 35 L9 306" fill="none" stroke="#8ec4f4" stroke-opacity="0.25" stroke-width="1" />
+                <circle cx="4" cy="322" r="3.2" fill="#d6ecff" />
+                <circle cx="244" cy="2" r="3.2" fill="#d6ecff" />
+                <circle cx="394" cy="62" r="2.6" fill="#bfe2ff" />
+                <circle cx="364" cy="592" r="2.6" fill="#bfe2ff" />
+                <circle cx="112" cy="592" r="2.6" fill="#bfe2ff" />
+                <path d="M394 548 L376 586" fill="none" stroke="#8ec8ff" stroke-opacity="0.5" stroke-width="1.2" />
+                <path d="M4 492 L24 514" fill="none" stroke="#63b2ff" stroke-opacity="0.6" stroke-width="1.2" />
+              </svg>
 
-          <div id="ttsChip" class="tts-chip tone-cyan" title="Spoken replies use your browser voice.">
-            <span data-icon="volume2" data-size="12"></span>
-            <span class="chip-long">Browser voice</span>
-          </div>
+              <div class="diag-rail" aria-hidden="true"><span>SUIT DIAGNOSTICS</span></div>
 
-          <button id="voiceBtn" type="button" class="wake-btn voice-btn is-armed" aria-pressed="true" aria-label="Turn spoken replies off" title="Spoken replies are on. Tap to turn them off.">
-            <span data-icon="volume2" data-size="13"></span>
-            <span class="wake-label">Speak</span>
-            <span id="voiceState" class="wake-state">ON</span>
-          </button>
+              <div class="suit-inner">
+                <div class="suit-eyebrow"><span>MARK VII // BIO TELEMETRY</span><span>LIVE</span></div>
 
-          <button id="logToggle" type="button" class="panel-toggle" title="Toggle command log" aria-pressed="false">
-            <span data-icon="panel-left" data-size="14"></span>
-            <span>Log</span>
-          </button>
-          <button id="statusToggle" type="button" class="panel-toggle" title="Toggle web console" aria-pressed="false">
-            <span data-icon="panel-right" data-size="14"></span>
-            <span>Status</span>
-          </button>
-          <button id="infoBtn" type="button" class="panel-toggle settings-btn" title="Setup, install and help" aria-label="Open setup and install help">
-            <span data-icon="info" data-size="14"></span>
-            <span>Setup</span>
-          </button>
-
-          <div class="topbar-clock" title="Local time">
-            <span id="clockTime" class="clock-time">--:--</span>
-            <span id="clockDate" class="clock-date">---</span>
-          </div>
-        </div>
-      </header>
-
-      <main id="workspace" class="workspace ref-workspace">
-        <!-- Left: angular suit diagnostics -->
-        <section class="diag-panel ref-suit" aria-label="Suit diagnostics">
-          <svg class="suit-frame" viewBox="0 0 340 520" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="suitEdge" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#e4edf5" stop-opacity="0.82" />
-                <stop offset="0.4" stop-color="#7da9d8" stop-opacity="0.55" />
-                <stop offset="0.75" stop-color="#dfe9f2" stop-opacity="0.7" />
-                <stop offset="1" stop-color="#6f9dca" stop-opacity="0.45" />
-              </linearGradient>
-              <linearGradient id="suitGlass" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#1a2634" stop-opacity="0.78" />
-                <stop offset="0.45" stop-color="#070d15" stop-opacity="0.86" />
-                <stop offset="1" stop-color="#03070c" stop-opacity="0.92" />
-              </linearGradient>
-            </defs>
-            <polygon points="66,2 338,2 338,428 302,518 16,518 2,474 2,286 20,128 54,42" fill="url(#suitGlass)" stroke="url(#suitEdge)" stroke-width="1.6" />
-            <polyline points="20,128 2,286 2,474 16,518 302,518 338,428" fill="none" stroke="#8ec8ff" stroke-opacity="0.28" stroke-width="1" />
-            <path d="M18 132 L60 46 L70 6" fill="none" stroke="#dce8f3" stroke-opacity="0.65" stroke-width="1" />
-            <path d="M4 470 L18 514 L302 514" fill="none" stroke="#63b2ff" stroke-opacity="0.5" stroke-width="1.2" />
-          </svg>
-
-          <div class="diag-rail" aria-hidden="true"><span>SUIT DIAGNOSTICS</span></div>
-
-          <div class="suit-inner">
-            <div class="suit-eyebrow"><span>MARK VII // BIO TELEMETRY</span><span>LIVE</span></div>
-
-            <div class="suit-main">
-              <div class="suit-gauges" aria-hidden="true">
-                <div class="sg-col">
-                  <span class="sg-label">HEARTRATE</span>
-                  <div class="sg-track"><i style="height: 72%"></i></div>
-                  <span class="sg-unit">86</span>
-                </div>
-                <div class="sg-col is-blue">
-                  <span class="sg-label">BLOOD O2</span>
-                  <div class="sg-track"><i style="height: 88%"></i></div>
-                  <span class="sg-unit">97</span>
-                </div>
-                <div class="sg-col is-warm">
-                  <span class="sg-label">POWER</span>
-                  <div class="sg-track"><i style="height: 64%"></i></div>
-                  <span class="sg-unit">88</span>
-                </div>
-              </div>
-
-              <div class="suit-figure">
                 <div class="run-gauge" aria-hidden="true">
                   <svg viewBox="0 0 136 136">
                     <circle cx="68" cy="68" r="52" class="rg-track" />
@@ -214,513 +221,541 @@
                   </div>
                 </div>
 
-                <svg class="body-wire" viewBox="0 0 140 190" aria-hidden="true">
+                <div class="suit-gauges" aria-hidden="true">
+                  <div class="sg-col">
+                    <span class="sg-label">HEARTRATE</span>
+                    <div class="sg-track"><i style="height: 72%"></i></div>
+                    <span class="sg-unit">86</span>
+                  </div>
+                  <div class="sg-col is-blue">
+                    <span class="sg-label">BLOOD O2</span>
+                    <div class="sg-track"><i style="height: 88%"></i></div>
+                    <span class="sg-unit">97</span>
+                  </div>
+                  <div class="sg-col is-warm">
+                    <span class="sg-label">POWER</span>
+                    <div class="sg-track"><i style="height: 64%"></i></div>
+                    <span class="sg-unit">88</span>
+                  </div>
+                </div>
+
+                <div class="suit-figure">
+                  <svg class="body-wire" viewBox="0 0 200 340" aria-hidden="true">
+                    <defs>
+                      <path id="bwHelmet" d="M100 6 C86 6 78 16 78 30 L80 44 L88 55 L100 61 L112 55 L120 44 L122 30 C122 16 114 6 100 6 Z" />
+                      <path id="bwChest" d="M78 63 L100 69 L122 63 L130 78 L127 96 L122 112 L114 123 L86 123 L78 112 L73 96 L70 78 Z" />
+                      <path id="bwAbs" d="M86 123 L114 123 L116 136 L112 153 L88 153 L84 136 Z" />
+                      <path id="bwPelvis" d="M84 153 L116 153 L123 165 L119 177 L108 184 L100 173 L92 184 L81 177 L77 165 Z" />
+                      <path id="bwUpperArmL" d="M60 76 L47 84 L36 106 L27 125 L40 133 L50 111 L64 94 Z" />
+                      <path id="bwUpperArmR" d="M140 76 L153 84 L164 106 L173 125 L160 133 L150 111 L136 94 Z" />
+                      <path id="bwElbowL" d="M27 125 L40 133 L37 146 L23 137 Z" />
+                      <path id="bwElbowR" d="M173 125 L160 133 L163 146 L177 137 Z" />
+                      <path id="bwForeL" d="M23 137 L37 146 L33 177 L19 171 Z" />
+                      <path id="bwForeR" d="M177 137 L163 146 L167 177 L181 171 Z" />
+                      <path id="bwFistL" d="M19 171 L33 177 L34 192 L25 201 L12 193 L11 179 Z" />
+                      <path id="bwFistR" d="M181 171 L167 177 L166 192 L175 201 L188 193 L189 179 Z" />
+                      <path id="bwThighL" d="M78 177 L72 202 L68 234 L89 236 L93 205 L95 181 Z" />
+                      <path id="bwThighR" d="M122 177 L128 202 L132 234 L111 236 L107 205 L105 181 Z" />
+                      <path id="bwKneeL" d="M67 234 L90 236 L88 252 L71 252 L64 244 Z" />
+                      <path id="bwKneeR" d="M133 234 L110 236 L112 252 L129 252 L136 244 Z" />
+                      <path id="bwShinL" d="M71 252 L88 252 L85 291 L70 294 L66 272 Z" />
+                      <path id="bwShinR" d="M129 252 L112 252 L115 291 L130 294 L134 272 Z" />
+                      <path id="bwBootL" d="M70 294 L85 291 L89 312 L96 327 L72 331 L64 318 Z" />
+                      <path id="bwBootR" d="M130 294 L115 291 L111 312 L104 327 L128 331 L136 318 Z" />
+                    </defs>
+                    <ellipse cx="100" cy="165" rx="92" ry="158" fill="url(#bodyGlow)" />
+                    <g class="bw-fill">
+                      <use href="#bwHelmet" /><use href="#bwChest" /><use href="#bwAbs" /><use href="#bwPelvis" />
+                      <use href="#bwUpperArmL" /><use href="#bwUpperArmR" /><use href="#bwElbowL" /><use href="#bwElbowR" />
+                      <use href="#bwForeL" /><use href="#bwForeR" /><use href="#bwFistL" /><use href="#bwFistR" />
+                      <use href="#bwThighL" /><use href="#bwThighR" /><use href="#bwKneeL" /><use href="#bwKneeR" />
+                      <use href="#bwShinL" /><use href="#bwShinR" /><use href="#bwBootL" /><use href="#bwBootR" />
+                      <path d="M84 26 L116 26 L112 40 L100 46 L88 40 Z" fill="url(#armorFill)" />
+                      <path d="M80 82 L100 88 L120 82 L124 96 L100 102 L76 96 Z" fill="url(#armorFill)" />
+                    </g>
+                    <g class="bw-core">
+                      <circle cx="100" cy="92" r="10" />
+                      <circle cx="100" cy="92" r="6.6" />
+                      <circle cx="100" cy="92" r="3.4" />
+                      <circle cx="100" cy="92" r="1.4" />
+                      <path d="M100 80v5M100 99v5M88 92h5M107 92h5" />
+                    </g>
+                    <g class="bw-frame">
+                      <use href="#bwHelmet" /><use href="#bwChest" /><use href="#bwAbs" /><use href="#bwPelvis" />
+                      <use href="#bwUpperArmL" /><use href="#bwUpperArmR" /><use href="#bwElbowL" /><use href="#bwElbowR" />
+                      <use href="#bwForeL" /><use href="#bwForeR" /><use href="#bwFistL" /><use href="#bwFistR" />
+                      <use href="#bwThighL" /><use href="#bwThighR" /><use href="#bwKneeL" /><use href="#bwKneeR" />
+                      <use href="#bwShinL" /><use href="#bwShinR" /><use href="#bwBootL" /><use href="#bwBootR" />
+                      <path d="M88 55 L92 64 M112 55 L108 64 M93 62 H107" />
+                      <path d="M84 26 L116 26 M86 31 L95 32 M114 31 L105 32 M88 41 L94 52 M112 41 L106 52 M100 46 V58" />
+                      <path d="M100 69 V123 M78 82 L100 88 L122 82 M75 96 L100 102 L125 96 M80 112 L100 106 L120 112 M90 64 L100 68 L110 64" />
+                    </g>
+                    <g class="bw-grid">
+                      <path d="M86 131 H114 M86 139 H114 M87 146 H113 M100 123 V153" />
+                      <path d="M92 160 L100 171 L108 160 M100 153 V171 M82 168 H92 M118 168 H108" />
+                      <path d="M52 90 L42 116 M148 90 L158 116 M34 112 L44 104 M166 112 L156 104 M25 152 H35 M165 152 H175" />
+                      <path d="M15 184 H32 M18 191 H31 M185 184 H168 M182 191 H169" />
+                      <path d="M76 196 H92 M74 210 H91 M72 224 H90 M124 196 H108 M126 210 H109 M128 224 H110" />
+                      <path d="M68 243 H86 M132 243 H114 M69 262 H86 M68 276 H85 M131 262 H114 M132 276 H115" />
+                      <path d="M67 310 H87 M72 320 H91 M113 310 H134 M109 320 H128" />
+                      <circle cx="54" cy="83" r="1.9" /><circle cx="146" cy="83" r="1.9" />
+                      <circle cx="31" cy="131" r="1.6" /><circle cx="169" cy="131" r="1.6" />
+                      <circle cx="25" cy="176" r="1.4" /><circle cx="175" cy="176" r="1.4" />
+                      <circle cx="80" cy="180" r="1.6" /><circle cx="120" cy="180" r="1.6" />
+                      <circle cx="79" cy="244" r="1.6" /><circle cx="121" cy="244" r="1.6" />
+                    </g>
+                    <line class="bw-scan" x1="14" y1="12" x2="186" y2="12" />
+                  </svg>
+                </div>
+
+                <div class="suit-readrow">
+                  <span>HEART <b>127</b> <small>BPM</small></span>
+                  <span>TEMP <b>22.4</b> <small>°C</small></span>
+                  <span>O2 <b>97</b> <small>%</small></span>
+                  <span>AUX <b>86</b> <small>%</small></span>
+                </div>
+
+                <div class="suit-wave-row">
+                  <div class="wave-box">
+                    <span class="wave-label">EKG</span>
+                    <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
+                      <path class="wave-line" d="M0 20h13l3-5 3 11 4-19 4 24 4-16 4 5h10l3-5 3 9 4-15 4 19 4-12 4 4h12l3-4 3 8 4-13 4 16 4-9 4 2h16" />
+                    </svg>
+                  </div>
+                  <div class="wave-box">
+                    <span class="wave-label">EEG</span>
+                    <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
+                      <path class="wave-line is-slow" d="M0 18c6-9 10 9 16 0s10 7 16 0 10-8 16 0 10 8 16 0 10-7 16 0 10 8 16 0 10-6 16 0 10 7 16 0" />
+                    </svg>
+                  </div>
+                  <div class="wave-box is-warm">
+                    <span class="wave-label">PWR</span>
+                    <div class="power-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                  </div>
+                </div>
+
+                <div class="suit-footer">
+                  <div class="online-block">
+                    <span class="online-cap">SUPPORT SYSTEMS OPERATIONAL</span>
+                    <div class="online-badge">ONLINE</div>
+                    <div id="statePill" class="state-pill is-idle" role="status" aria-live="polite">
+                      <span class="state-dot"></span>
+                      <span id="stateLabel" class="state-label">System online</span>
+                      <span class="state-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    </div>
+                    <button id="voiceNote" type="button" class="voice-note" hidden></button>
+                  </div>
+                  <div class="integrity-chip">
+                    <span>SUIT INTEGRITY</span>
+                    <strong id="suitIntegrity">96%</strong>
+                    <i class="suit-ticks" aria-hidden="true"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Center: dial -->
+          <section class="center-stage ref-center" aria-label="Jarvis interface">
+            <div class="stage-topline" aria-hidden="true">
+              <span id="greetingLine">WELCOME</span>
+              <span class="stage-topline-right"><span class="link-dot is-on"></span> <span id="channelLabel">Secure web channel</span></span>
+            </div>
+
+            <div class="reactor-wrap">
+              <div class="orb-area">
+                <div id="orbBackdrop" class="orb-backdrop is-idle" aria-hidden="true"></div>
+                <button id="orbShell" type="button" class="orb-shell is-idle" aria-label="Talk to Jarvis" title="Tap to talk.">
+                  <canvas id="orbCanvas" class="orb-canvas" aria-hidden="true"></canvas>
+                </button>
+                <div class="dial-tags" aria-hidden="true">
+                  <span class="t-status">STATUS</span>
+                  <span class="t-power">POWER</span>
+                  <span class="t-output">OUTPUT</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Response caption and command bar (bottom centre) -->
+          <div class="stage-bottom">
+              <div id="stageCaption" class="stage-caption" aria-live="polite">Awaiting your command, sir.</div>
+              <div id="actionBar" class="action-bar" hidden></div>
+              <div id="quickRow" class="quick-row" aria-label="Quick commands"></div>
+
+              <form id="composer" class="composer" autocomplete="off">
+                <button id="micBtn" type="button" class="mic-btn" aria-label="Talk to Jarvis" title="Tap to talk.">
+                  <span data-icon="mic" data-size="16"></span>
+                </button>
+                <div class="composer-field">
+                  <span class="composer-prompt" aria-hidden="true">&gt;_</span>
+                  <input
+                    id="commandInput"
+                    class="composer-input"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    maxlength="2000"
+                    placeholder="Type a command, sir..."
+                    aria-label="Command input"
+                  />
+                </div>
+                <button id="sendBtn" type="submit" class="send-btn" aria-label="Send command" title="Send command" disabled>
+                  <span data-icon="send" data-size="15"></span>
+                </button>
+              </form>
+
+              <div class="composer-hints">
+                <span class="hint-left" id="voiceHint">Tap the mic or the dial to talk</span>
+                <span class="hint-mid">
+                  <span id="voiceDot" class="hint-dot"></span>
+                  <span id="voiceSupport">Checking voice</span>
+                </span>
+                <span class="hint-right">Search <strong>Google</strong></span>
+              </div>
+          </div>
+
+          <!-- Right: stacked CPU monitors -->
+          <section class="gpu-panel ref-cpu" aria-label="Compute diagnostics">
+            <div class="rack-head">
+              <span class="rack-title">SYSTEM MONITOR</span>
+              <span class="rack-sub">CPU ARRAY</span>
+              <span class="rack-live"><i></i> LIVE</span>
+            </div>
+            <div id="gpuRack" class="gpu-rack"></div>
+          </section>
+
+          <!-- Command log drawer (hidden by default) -->
+          <aside id="logPanel" class="hud-panel panel-left log-drawer" aria-label="Command log">
+            <div class="panel-head">
+              <div class="panel-title">
+                <span data-icon="terminal" data-size="14"></span>
+                Command log
+                <span id="logCount" class="panel-count">0</span>
+              </div>
+              <div class="panel-head-actions">
+                <button id="clearLog" type="button" class="icon-ghost" title="Clear the command log" aria-label="Clear the command log">
+                  <span data-icon="trash" data-size="14"></span>
+                </button>
+                <button id="logClose" type="button" class="icon-ghost" title="Close the command log" aria-label="Close the command log">
+                  <span data-icon="x" data-size="15"></span>
+                </button>
+              </div>
+            </div>
+            <div class="panel-rule"></div>
+            <div id="logList" class="log-list" role="log" aria-live="polite"></div>
+            <div class="panel-foot-note"><span class="pulse-dot"></span> Chat stays in this browser</div>
+          </aside>
+
+          <!-- Status drawer (hidden by default) -->
+          <aside id="statusPanel" class="hud-panel panel-right status-drawer" aria-label="Web console">
+            <div class="panel-head">
+              <div class="panel-title">
+                <span data-icon="activity" data-size="14"></span>
+                Web console
+              </div>
+              <div class="panel-head-actions">
+                <span class="live-tag">Live</span>
+                <button id="statusClose" type="button" class="icon-ghost" title="Close the web console" aria-label="Close the web console">
+                  <span data-icon="x" data-size="15"></span>
+                </button>
+              </div>
+            </div>
+            <div class="panel-rule"></div>
+            <div class="panel-scroll">
+              <div class="stats-grid">
+                <div class="stat-card tone-cyan">
+                  <span class="stat-label">Brain</span>
+                  <span id="statBrain" class="stat-value is-small">Built-in</span>
+                </div>
+                <div class="stat-card tone-ok">
+                  <span class="stat-label">Voice input</span>
+                  <span id="statVoice" class="stat-value is-small">Checking</span>
+                </div>
+                <div class="stat-card tone-cyan">
+                  <span class="stat-label">Voice out</span>
+                  <span id="statVoiceOut" class="stat-value is-small">Browser</span>
+                </div>
+                <div class="stat-card tone-amber">
+                  <span class="stat-label">Web search</span>
+                  <span class="stat-value is-small">Google</span>
+                </div>
+              </div>
+
+              <div class="feed-section-label"><span>Desktop app only</span></div>
+              <div class="web-notes">
+                <div class="web-note">
+                  <span data-icon="app-window" data-size="15"></span>
+                  <div><strong>Open apps like Steam</strong><span>The web copy can't open programs on your PC.</span></div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="music" data-size="15"></span>
+                  <div><strong>See other apps' music</strong><span>The browser can't see or control music in Spotify or other apps. The desktop app can.</span></div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="file" data-size="15"></span>
+                  <div><strong>Read files on your PC</strong><span>The browser can't see your folders or drives.</span></div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="mail" data-size="15"></span>
+                  <div><strong>Gmail and email</strong><span>Connect and read Gmail in the desktop app.</span></div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="monitor" data-size="15"></span>
+                  <div><strong>Control your PC</strong><span>Sound, brightness, clipboard and screenshots need the desktop app.</span></div>
+                </div>
+              </div>
+
+              <div class="feed-section-label"><span>Setup</span><span id="setupBadge" class="feed-count">Built-in brain</span></div>
+              <div class="web-notes">
+                <div class="web-note">
+                  <span data-icon="key" data-size="15"></span>
+                  <div>
+                    <strong id="brainNoteTitle">No key needed</strong>
+                    <span id="brainNoteText">The built-in brain chats, searches Google, and tells the time. For open-ended answers, add OPENAI_API_KEY in Freebuff under Sites, then Secrets.</span>
+                  </div>
+                </div>
+                <div class="web-note">
+                  <span data-icon="download" data-size="15"></span>
+                  <div>
+                    <strong>Add it as an app</strong>
+                    <span>Use your browser menu to install JARVIS. <button id="installHelpBtn" type="button" class="link-btn">How to install</button></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="panel-foot-note"><span class="pulse-dot is-small"></span> Full chat needs the desktop app</div>
+          </aside>
+        </main>
+
+        <!-- Bottom band: world map, traffic, recycle bin, battery cards -->
+        <section id="diagStrip" class="diag-strip ref-bottom" aria-label="System telemetry">
+          <div class="strip-col strip-left">
+            <div class="world-panel ref-panel">
+              <div class="strip-head">
+                <span>GLOBAL NETWORK</span>
+                <span class="strip-tag" id="stripNetTag">LINKED</span>
+              </div>
+              <div class="world-body">
+                <svg class="world-map" viewBox="0 0 150 68" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                   <defs>
-                    <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stop-color="#8ed8ff" stop-opacity="0.38" />
-                      <stop offset="0.5" stop-color="#2b82de" stop-opacity="0.18" />
-                      <stop offset="1" stop-color="#113f7c" stop-opacity="0.05" />
+                    <linearGradient id="worldFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#a4ddff" />
+                      <stop offset="0.45" stop-color="#3d9cff" />
+                      <stop offset="1" stop-color="#1357bf" />
                     </linearGradient>
-                    <radialGradient id="bodyGlow" cx="50%" cy="42%" r="58%">
-                      <stop offset="0" stop-color="#3d9dff" stop-opacity="0.36" />
-                      <stop offset="1" stop-color="#3d9dff" stop-opacity="0" />
-                    </radialGradient>
-                    <linearGradient id="armorFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stop-color="#9fe2ff" stop-opacity="0.3" />
-                      <stop offset="1" stop-color="#1f6fd0" stop-opacity="0.08" />
-                    </linearGradient>
+                    <pattern id="worldDots" width="3" height="3" patternUnits="userSpaceOnUse">
+                      <circle cx="1" cy="1" r="0.6" fill="rgba(210,238,255,0.5)" />
+                    </pattern>
+                    <g id="worldShapes">
+                      <path d="M7 14 12 9 21 6 31 7 40 6 49 9 46 14 53 15 49 20 42 19 41 25 45 29 43 34 39 32 35 38 31 35 27 31 22 27 18 23 11 19Z" />
+                      <path d="M51 3 61 2 66 6 62 11 54 10 49 7Z" />
+                      <path d="M42 38 48 39 54 43 53 49 49 56 46 63 42 66 40 60 39 52 37 46 39 41Z" />
+                      <path d="M67 16 70 11 76 9 82 10 86 14 82 18 77 21 72 19 68 21Z" />
+                      <path d="M76 4 83 3 85 8 80 11 75 8Z" />
+                      <path d="M65 12 68 10 69 14 67 17 64 15Z" />
+                      <path d="M66 25 72 21 80 22 85 25 87 32 83 39 78 46 74 53 70 57 67 52 64 44 62 36 63 29Z" />
+                      <path d="M83 46 85 44 87 50 84 54 82 50Z" />
+                      <path d="M84 14 87 8 95 6 104 7 114 5 126 7 136 10 143 15 138 20 132 23 126 22 122 27 116 29 110 27 106 23 100 22 96 25 90 22 84 20Z" />
+                      <path d="M100 24 106 24 110 28 108 34 104 40 100 33 98 28Z" />
+                      <path d="M112 32 118 34 124 36 130 40 126 42 120 39 114 38 110 35Z" />
+                      <path d="M132 22 135 20 137 25 134 29 132 26Z" />
+                      <path d="M120 46 128 43 136 45 141 50 138 56 132 59 124 57 119 53Z" />
+                      <path d="M142 58 144 56 146 61 143 64Z" />
+                      <circle cx="112" cy="30" r="1.1" /><circle cx="118" cy="42" r="1" /><circle cx="128" cy="38" r="1.1" /><circle cx="144" cy="42" r="0.9" />
+                    </g>
+                    <clipPath id="worldClip"><use href="#worldShapes" /></clipPath>
                   </defs>
-                  <ellipse cx="70" cy="88" rx="60" ry="88" fill="url(#bodyGlow)" />
-                  <g class="bw-fill">
-                    <path d="M58 48l12-5 12 5 11 2 9 8 8 20 7 24-7 6-7-14 2 34-4 22H39l-4-22 2-34-7 14-7-6 7-24 8-20 9-8z" />
-                    <path d="M42 100h56l-3 24-7 28-5 28h-9l-5-27-5 27h-9l-5-28-7-28z" />
-                    <path d="M53 76l17 6 17-6-3 22-14 8-14-8z" fill="url(#armorFill)" />
-                    <path d="M56 112l14 5 14-5-3 14-11 5-11-5z" fill="url(#armorFill)" />
+                  <g class="world-land">
+                    <use href="#worldShapes" fill="url(#worldFill)" fill-opacity="0.92" />
+                    <rect width="150" height="68" fill="url(#worldDots)" clip-path="url(#worldClip)" />
                   </g>
-                  <g class="bw-frame">
-                    <!-- helmet: closed armored faceplate, no face features -->
-                    <path d="M56 31c0-13 6-21 14-21s14 8 14 21l3 8-4 10-3 7-10 4-10-4-3-7-4-10z" />
-                    <path d="M57 30l6-4 7 2 7-2 6 4M59 27h22M63 23v9M77 23v9M64 37l6 3 6-3M62 43l8 4 8-4M70 40v11" />
-                    <path d="M60 53l10 5 10-5" />
-                    <!-- neck, shoulders and chest plating -->
-                    <path d="M54 55l16 6 16-6M48 61l10-2 12 2 12-2 10 2 10 11 6 17 7 24-8 6-8-15-1-1-2 17 2 19-2 12-14 4-14-5H56l-14-9-3-12 2-19-2-17-1 1-8 15-8-6 7-24 6-17z" />
-                    <path d="M49 69l21 7 21-7M46 80l24 7 24-7M45 92l25 7 25-7M47 103l23 6 23-6" />
-                    <path d="M70 64v45M57 72l13 6 13-6M55 83l15 6 15-6M55 95l15 5 15-5" />
-                    <path d="M58 68c5 2 8 2 12 0s7-2 12 0M62 75h16M63 86h14M63 97h14" />
-                    <!-- arms: shoulder caps, biceps, gauntlets -->
-                    <path d="M35 68l-9 11-8 25-4 19 3 10 8-1 6-22 6-17" />
-                    <path d="M105 68l9 11 8 25 4 19-3 10-8-1-6-22-6-17" />
-                    <path d="M28 86l10 4M112 86l-10 4M21 103l11 4M119 103l-11 4M18 115l10 3M122 115l-10 3" />
-                    <circle cx="17" cy="126" r="4" /><circle cx="123" cy="126" r="4" />
-                    <!-- abdomen and hip plate -->
-                    <path d="M50 105h40l4 11-5 11H51l-5-11z" />
-                    <path d="M58 109v14M70 108v17M82 109v14M52 117h36M60 122l10 7 10-7" />
-                    <path d="M37 124l18 4 15-5 15 5 18-4-6 13-27 5-27-5z" />
-                    <!-- legs: thighs, knees, shin armor, boots -->
-                    <path d="M44 130l-4 26-2 32h14l3-24 4-24-1-12zM96 130l4 26 2 32H88l-3-24-4-24 1-12z" />
-                    <path d="M70 134v25M57 136l13 4 13-4M49 148l21 4 21-4M56 156l14 4 14-4" />
-                    <path d="M44 157l-3 10 6 3 11-1-1-10zM96 157l3 10-6 3-11-1 1-10z" />
-                    <path d="M38 186h18l1-8-10-3-11 3zM102 186H84l-1-8 10-3 11 3z" />
-                    <path d="M40 170h12M100 170H88M40 178h12M100 178H88" />
-                    <path d="M51 138l5 22M89 138l-5 22" />
+                  <g class="map-grid" aria-hidden="true">
+                    <path d="M0 17h150M0 34h150M0 51h150M30 0v68M60 0v68M90 0v68M120 0v68" />
                   </g>
-                  <g class="bw-grid">
-                    <path d="M50 76h40M48 88h44M49 100h42M46 110l6 4M94 110l-6 4" />
-                    <path d="M70 69v12M60 72l10 6 10-6M62 93l8 5 8-5" />
-                    <path d="M38 84l6 14M102 84l-6 14M29 112l5 10M111 112l-5 10" />
-                    <path d="M42 140l10 6M98 140l-10 6M48 168h8M92 168h-8" />
-                    <circle cx="43" cy="65" r="2.2" /><circle cx="97" cy="65" r="2.2" />
-                    <circle cx="45" cy="129" r="1.6" /><circle cx="95" cy="129" r="1.6" />
-                    <circle cx="42" cy="151" r="1.4" /><circle cx="98" cy="151" r="1.4" />
+                  <g class="map-nodes">
+                    <circle cx="30" cy="22" r="1.6" />
+                    <circle cx="71" cy="15" r="1.6" />
+                    <circle cx="116" cy="18" r="1.6" />
+                    <circle cx="130" cy="51" r="1.6" />
+                    <circle cx="74" cy="33" r="1.3" />
                   </g>
-                  <g class="bw-core">
-                    <circle cx="70" cy="85" r="7.4" />
-                    <circle cx="70" cy="85" r="4" />
-                    <circle cx="70" cy="85" r="1.8" />
-                    <path d="M70 73v5M70 92v5M58 85h5M77 85h5" />
-                  </g>
-                  <line class="bw-scan" x1="26" y1="18" x2="114" y2="18" />
                 </svg>
-              </div>
-            </div>
-
-            <div class="suit-readrow">
-              <span>HEART <b>127</b> <small>BPM</small></span>
-              <span>TEMP <b>22.4</b> <small>°C</small></span>
-              <span>O2 <b>97</b> <small>%</small></span>
-              <span>AUX <b>86</b> <small>%</small></span>
-            </div>
-
-            <div class="suit-wave-row">
-              <div class="wave-box">
-                <span class="wave-label">EKG</span>
-                <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
-                  <path class="wave-line" d="M0 20h13l3-5 3 11 4-19 4 24 4-16 4 5h10l3-5 3 9 4-15 4 19 4-12 4 4h12l3-4 3 8 4-13 4 16 4-9 4 2h16" />
-                </svg>
-              </div>
-              <div class="wave-box">
-                <span class="wave-label">EEG</span>
-                <svg viewBox="0 0 140 34" preserveAspectRatio="none" aria-hidden="true">
-                  <path class="wave-line is-slow" d="M0 18c6-9 10 9 16 0s10 7 16 0 10-8 16 0 10 8 16 0 10-7 16 0 10 8 16 0 10-6 16 0 10 7 16 0" />
-                </svg>
-              </div>
-              <div class="wave-box is-warm">
-                <span class="wave-label">PWR</span>
-                <div class="power-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              </div>
-            </div>
-
-            <div class="suit-footer">
-              <div class="online-block">
-                <span class="online-cap">SUPPORT SYSTEMS OPERATIONAL</span>
-                <div class="online-badge">ONLINE</div>
-                <div id="statePill" class="state-pill is-idle" role="status" aria-live="polite">
-                  <span class="state-dot"></span>
-                  <span id="stateLabel" class="state-label">System online</span>
-                  <span class="state-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                </div>
-                <button id="voiceNote" type="button" class="voice-note" hidden></button>
-              </div>
-              <div class="integrity-chip">
-                <span>SUIT INTEGRITY</span>
-                <strong id="suitIntegrity">96%</strong>
-                <i class="suit-ticks" aria-hidden="true"></i>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Center: dial, response caption and command bar -->
-        <section class="center-stage ref-center" aria-label="Jarvis interface">
-          <div class="stage-topline" aria-hidden="true">
-            <span id="greetingLine">WELCOME</span>
-            <span class="stage-topline-right"><span class="link-dot is-on"></span> <span id="channelLabel">Secure web channel</span></span>
-          </div>
-
-          <div class="reactor-wrap">
-            <div class="orb-area">
-              <div id="orbBackdrop" class="orb-backdrop is-idle" aria-hidden="true"></div>
-              <button id="orbShell" type="button" class="orb-shell is-idle" aria-label="Talk to Jarvis" title="Tap to talk.">
-                <canvas id="orbCanvas" class="orb-canvas" aria-hidden="true"></canvas>
-              </button>
-              <div class="dial-tags" aria-hidden="true">
-                <span class="t-status">STATUS</span>
-                <span class="t-power">POWER</span>
-                <span class="t-output">OUTPUT</span>
-              </div>
-            </div>
-          </div>
-
-        </section>
-
-        <!-- Response caption and command bar (bottom centre, clear of the left panel) -->
-        <div class="stage-bottom">
-            <div id="stageCaption" class="stage-caption" aria-live="polite">Awaiting your command, sir.</div>
-            <div id="actionBar" class="action-bar" hidden></div>
-            <div id="quickRow" class="quick-row" aria-label="Quick commands"></div>
-
-            <form id="composer" class="composer" autocomplete="off">
-              <button id="micBtn" type="button" class="mic-btn" aria-label="Talk to Jarvis" title="Tap to talk.">
-                <span data-icon="mic" data-size="16"></span>
-              </button>
-              <div class="composer-field">
-                <span class="composer-prompt" aria-hidden="true">&gt;_</span>
-                <input
-                  id="commandInput"
-                  class="composer-input"
-                  type="text"
-                  autocomplete="off"
-                  spellcheck="false"
-                  maxlength="2000"
-                  placeholder="Type a command, sir..."
-                  aria-label="Command input"
-                />
-              </div>
-              <button id="sendBtn" type="submit" class="send-btn" aria-label="Send command" title="Send command" disabled>
-                <span data-icon="send" data-size="15"></span>
-              </button>
-            </form>
-
-            <div class="composer-hints">
-              <span class="hint-left" id="voiceHint">Tap the mic or the dial to talk</span>
-              <span class="hint-mid">
-                <span id="voiceDot" class="hint-dot"></span>
-                <span id="voiceSupport">Checking voice</span>
-              </span>
-              <span class="hint-right">Search <strong>Google</strong></span>
-            </div>
-        </div>
-
-        <!-- Right: stacked CPU monitors -->
-        <section class="gpu-panel ref-cpu" aria-label="Compute diagnostics">
-          <div class="rack-head">
-            <span class="rack-title">SYSTEM MONITOR</span>
-            <span class="rack-sub">CPU ARRAY</span>
-            <span class="rack-live"><i></i> LIVE</span>
-          </div>
-          <div id="gpuRack" class="gpu-rack"></div>
-        </section>
-
-        <!-- Command log drawer (hidden by default) -->
-        <aside id="logPanel" class="hud-panel panel-left log-drawer" aria-label="Command log">
-          <div class="panel-head">
-            <div class="panel-title">
-              <span data-icon="terminal" data-size="14"></span>
-              Command log
-              <span id="logCount" class="panel-count">0</span>
-            </div>
-            <button id="clearLog" type="button" class="icon-ghost" title="Clear the command log" aria-label="Clear the command log">
-              <span data-icon="trash" data-size="14"></span>
-            </button>
-          </div>
-          <div class="panel-rule"></div>
-          <div id="logList" class="log-list" role="log" aria-live="polite"></div>
-          <div class="panel-foot-note"><span class="pulse-dot"></span> Chat stays in this browser</div>
-        </aside>
-
-        <!-- Status drawer (hidden by default) -->
-        <aside id="statusPanel" class="hud-panel panel-right status-drawer" aria-label="Web console">
-          <div class="panel-head">
-            <div class="panel-title">
-              <span data-icon="activity" data-size="14"></span>
-              Web console
-            </div>
-            <span class="live-tag">Live</span>
-          </div>
-          <div class="panel-rule"></div>
-          <div class="panel-scroll">
-            <div class="stats-grid">
-              <div class="stat-card tone-cyan">
-                <span class="stat-label">Brain</span>
-                <span id="statBrain" class="stat-value is-small">Built-in</span>
-              </div>
-              <div class="stat-card tone-ok">
-                <span class="stat-label">Voice input</span>
-                <span id="statVoice" class="stat-value is-small">Checking</span>
-              </div>
-              <div class="stat-card tone-cyan">
-                <span class="stat-label">Voice out</span>
-                <span id="statVoiceOut" class="stat-value is-small">Browser</span>
-              </div>
-              <div class="stat-card tone-amber">
-                <span class="stat-label">Web search</span>
-                <span class="stat-value is-small">Google</span>
-              </div>
-            </div>
-
-            <div class="feed-section-label"><span>Desktop app only</span></div>
-            <div class="web-notes">
-              <div class="web-note">
-                <span data-icon="app-window" data-size="15"></span>
-                <div><strong>Open apps like Steam</strong><span>The web copy can't open programs on your PC.</span></div>
-              </div>
-              <div class="web-note">
-                <span data-icon="music" data-size="15"></span>
-                <div><strong>See other apps' music</strong><span>The browser can't see or control music in Spotify or other apps. The desktop app can.</span></div>
-              </div>
-              <div class="web-note">
-                <span data-icon="file" data-size="15"></span>
-                <div><strong>Read files on your PC</strong><span>The browser can't see your folders or drives.</span></div>
-              </div>
-              <div class="web-note">
-                <span data-icon="mail" data-size="15"></span>
-                <div><strong>Gmail and email</strong><span>Connect and read Gmail in the desktop app.</span></div>
-              </div>
-              <div class="web-note">
-                <span data-icon="monitor" data-size="15"></span>
-                <div><strong>Control your PC</strong><span>Sound, brightness, clipboard and screenshots need the desktop app.</span></div>
-              </div>
-            </div>
-
-            <div class="feed-section-label"><span>Setup</span><span id="setupBadge" class="feed-count">Built-in brain</span></div>
-            <div class="web-notes">
-              <div class="web-note">
-                <span data-icon="key" data-size="15"></span>
-                <div>
-                  <strong id="brainNoteTitle">No key needed</strong>
-                  <span id="brainNoteText">The built-in brain chats, searches Google, and tells the time. For open-ended answers, add OPENAI_API_KEY in Freebuff under Sites, then Secrets.</span>
-                </div>
-              </div>
-              <div class="web-note">
-                <span data-icon="download" data-size="15"></span>
-                <div>
-                  <strong>Add it as an app</strong>
-                  <span>Use your browser menu to install JARVIS. <button id="installHelpBtn" type="button" class="link-btn">How to install</button></span>
+                <div class="places-table">
+                  <div class="place-row"><span>NEW YORK</span><i class="is-on"></i><b>18MS</b><em>ONLINE</em></div>
+                  <div class="place-row"><span>LONDON</span><i class="is-on"></i><b>24MS</b><em>ONLINE</em></div>
+                  <div class="place-row"><span>TOKYO</span><i class="is-on"></i><b>31MS</b><em>ONLINE</em></div>
+                  <div class="place-row"><span>SYDNEY</span><i></i><b>--</b><em>IDLE</em></div>
+                  <div class="place-row"><span>DUBAI</span><i class="is-on"></i><b>28MS</b><em>ONLINE</em></div>
+                  <div class="place-row is-meta"><span id="placeHost">BROWSER</span><i class="is-on"></i><b id="placeApps">WEB APP</b><em>ACTIVE</em></div>
                 </div>
               </div>
             </div>
-          </div>
-          <div class="panel-foot-note"><span class="pulse-dot is-small"></span> Full chat needs the desktop app</div>
-        </aside>
-      </main>
-
-      <!-- Bottom band: world map, traffic, recycle bin, battery cards -->
-      <section id="diagStrip" class="diag-strip ref-bottom" aria-label="System telemetry">
-        <div class="strip-col strip-left">
-          <div class="world-panel ref-panel">
-            <div class="strip-head">
-              <span>GLOBAL NETWORK</span>
-              <span class="strip-tag" id="stripNetTag">LINKED</span>
-            </div>
-            <div class="world-body">
-              <svg class="world-map" viewBox="0 0 150 68" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                <defs>
-                  <linearGradient id="worldFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#a4ddff" />
-                    <stop offset="0.45" stop-color="#3d9cff" />
-                    <stop offset="1" stop-color="#1357bf" />
-                  </linearGradient>
-                  <pattern id="worldDots" width="3" height="3" patternUnits="userSpaceOnUse">
-                    <circle cx="1" cy="1" r="0.6" fill="rgba(210,238,255,0.5)" />
-                  </pattern>
-                  <g id="worldShapes">
-                    <path d="M7 14 12 9 21 6 31 7 40 6 49 9 46 14 53 15 49 20 42 19 41 25 45 29 43 34 39 32 35 38 31 35 27 31 22 27 18 23 11 19Z" />
-                    <path d="M51 3 61 2 66 6 62 11 54 10 49 7Z" />
-                    <path d="M42 38 48 39 54 43 53 49 49 56 46 63 42 66 40 60 39 52 37 46 39 41Z" />
-                    <path d="M67 16 70 11 76 9 82 10 86 14 82 18 77 21 72 19 68 21Z" />
-                    <path d="M76 4 83 3 85 8 80 11 75 8Z" />
-                    <path d="M65 12 68 10 69 14 67 17 64 15Z" />
-                    <path d="M66 25 72 21 80 22 85 25 87 32 83 39 78 46 74 53 70 57 67 52 64 44 62 36 63 29Z" />
-                    <path d="M83 46 85 44 87 50 84 54 82 50Z" />
-                    <path d="M84 14 87 8 95 6 104 7 114 5 126 7 136 10 143 15 138 20 132 23 126 22 122 27 116 29 110 27 106 23 100 22 96 25 90 22 84 20Z" />
-                    <path d="M100 24 106 24 110 28 108 34 104 40 100 33 98 28Z" />
-                    <path d="M112 32 118 34 124 36 130 40 126 42 120 39 114 38 110 35Z" />
-                    <path d="M132 22 135 20 137 25 134 29 132 26Z" />
-                    <path d="M120 46 128 43 136 45 141 50 138 56 132 59 124 57 119 53Z" />
-                    <path d="M142 58 144 56 146 61 143 64Z" />
-                    <circle cx="112" cy="30" r="1.1" /><circle cx="118" cy="42" r="1" /><circle cx="128" cy="38" r="1.1" /><circle cx="144" cy="42" r="0.9" />
-                  </g>
-                  <clipPath id="worldClip"><use href="#worldShapes" /></clipPath>
-                </defs>
-                <g class="world-land">
-                  <use href="#worldShapes" fill="url(#worldFill)" fill-opacity="0.92" />
-                  <rect width="150" height="68" fill="url(#worldDots)" clip-path="url(#worldClip)" />
-                </g>
-                <g class="map-grid" aria-hidden="true">
-                  <path d="M0 17h150M0 34h150M0 51h150M30 0v68M60 0v68M90 0v68M120 0v68" />
-                </g>
-                <g class="map-nodes">
-                  <circle cx="30" cy="22" r="1.6" />
-                  <circle cx="71" cy="15" r="1.6" />
-                  <circle cx="116" cy="18" r="1.6" />
-                  <circle cx="130" cy="51" r="1.6" />
-                  <circle cx="74" cy="33" r="1.3" />
-                </g>
-              </svg>
-              <div class="places-table">
-                <div class="place-row"><span>NEW YORK</span><i class="is-on"></i><b>18MS</b><em>ONLINE</em></div>
-                <div class="place-row"><span>LONDON</span><i class="is-on"></i><b>24MS</b><em>ONLINE</em></div>
-                <div class="place-row"><span>TOKYO</span><i class="is-on"></i><b>31MS</b><em>ONLINE</em></div>
-                <div class="place-row"><span>SYDNEY</span><i></i><b>--</b><em>IDLE</em></div>
-                <div class="place-row"><span>DUBAI</span><i class="is-on"></i><b>28MS</b><em>ONLINE</em></div>
-                <div class="place-row is-meta"><span id="placeHost">BROWSER</span><i class="is-on"></i><b id="placeApps">WEB APP</b><em>ACTIVE</em></div>
+            <div class="net-panel traffic-box ref-panel">
+              <div class="strip-head">
+                <span>NETWORK TRAFFIC DOWN</span>
+                <span class="strip-tag">LIVE</span>
+              </div>
+              <div class="net-chart">
+                <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline class="net-area is-down ghost-down" points="" />
+                  <polyline class="net-area is-up ghost-up" points="" />
+                </svg>
+              </div>
+              <div class="net-reads">
+                <span>DOWN <strong>112 KB/S</strong></span>
+                <span>TOTAL <strong>4.8 GB</strong></span>
               </div>
             </div>
           </div>
-          <div class="net-panel traffic-box ref-panel">
-            <div class="strip-head">
-              <span>NETWORK TRAFFIC DOWN</span>
-              <span class="strip-tag">LIVE</span>
-            </div>
-            <div class="net-chart">
-              <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
-                <polyline class="net-area is-down ghost-down" points="" />
-                <polyline class="net-area is-up ghost-up" points="" />
-              </svg>
-            </div>
-            <div class="net-reads">
-              <span>DOWN <strong>112 KB/S</strong></span>
-              <span>TOTAL <strong>4.8 GB</strong></span>
-            </div>
-          </div>
-        </div>
 
-        <div class="strip-col strip-mid">
-          <div class="mid-widgets">
-            <div class="bin-panel ref-panel">
-              <svg class="bin-cube" viewBox="0 0 44 44" aria-hidden="true">
-                <path d="M22 4 38 13v18L22 40 6 31V13z" fill="none" stroke="rgba(150,200,255,0.7)" stroke-width="1.2" />
-                <path d="M6 13l16 9 16-9M22 22v18" fill="none" stroke="rgba(140,190,255,0.55)" stroke-width="1" />
-                <path d="M13 17.5l16-9M13 26.5l16-9" fill="none" stroke="rgba(70,155,255,0.9)" stroke-width="2.2" />
-              </svg>
-              <div class="bin-copy">
-                <span class="bin-eyebrow">RECYCLE BIN</span>
-                <span class="bin-line">CAPACITY <b>104 GB</b></span>
-                <strong id="binState">STANDBY</strong>
+          <div class="strip-col strip-mid">
+            <div class="mid-widgets">
+              <div class="bin-panel ref-panel">
+                <svg class="bin-cube" viewBox="0 0 44 44" aria-hidden="true">
+                  <path d="M22 4 38 13v18L22 40 6 31V13z" fill="none" stroke="rgba(150,200,255,0.7)" stroke-width="1.2" />
+                  <path d="M6 13l16 9 16-9M22 22v18" fill="none" stroke="rgba(140,190,255,0.55)" stroke-width="1" />
+                  <path d="M13 17.5l16-9M13 26.5l16-9" fill="none" stroke="rgba(70,155,255,0.9)" stroke-width="2.2" />
+                </svg>
+                <div class="bin-copy">
+                  <span class="bin-eyebrow">RECYCLE BIN</span>
+                  <span class="bin-line">CAPACITY <b>104 GB</b></span>
+                  <strong id="binState">STANDBY</strong>
+                </div>
+                <span class="bin-size">129.6 <small>KB</small></span>
               </div>
-              <span class="bin-size">129.6 <small>KB</small></span>
-            </div>
 
-            <section id="musicPanel" class="music-panel ref-audio" aria-label="Now playing">
-              <div class="mini-head">
-                <span class="music-heading"><span data-icon="music" data-size="10"></span> AUDIO FEED</span>
-                <span id="musicEq" class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-              </div>
-              <div id="musicActive" hidden>
-                <div class="track-row">
+              <section id="musicPanel" class="music-panel ref-audio" aria-label="Now playing">
+                <div class="mini-head">
+                  <span class="music-heading"><span data-icon="music" data-size="10"></span> AUDIO FEED</span>
+                  <span id="musicEq" class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </div>
+                <div id="musicActive" hidden>
+                  <div class="track-row">
+                    <div class="track-copy">
+                      <strong id="musicTitle">Untitled track</strong>
+                      <span id="musicArtist">Unknown artist</span>
+                    </div>
+                    <div class="track-controls">
+                      <button id="musicPrev" type="button" title="Previous track" aria-label="Previous track"><span data-icon="skip-back" data-size="11"></span></button>
+                      <button id="musicPlay" type="button" class="track-main" title="Pause music" aria-label="Pause music"><span data-icon="pause" data-size="12"></span></button>
+                      <button id="musicNext" type="button" title="Next track" aria-label="Next track"><span data-icon="skip-forward" data-size="11"></span></button>
+                      <button id="musicStop" type="button" title="Stop music" aria-label="Stop music"><span data-icon="square" data-size="9"></span></button>
+                    </div>
+                  </div>
+                  <div class="track-progress" aria-hidden="true"><span id="musicProgress"></span></div>
+                  <div class="track-meta"><span id="musicElapsed">0:00</span><span id="musicDuration">0:00</span></div>
+                </div>
+                <div id="musicIdle" class="track-idle">
                   <div class="track-copy">
-                    <strong id="musicTitle">Untitled track</strong>
-                    <span id="musicArtist">Unknown artist</span>
+                    <strong>Nothing playing, sir.</strong>
+                    <span id="musicIdleNote">Tap Play demo to test the player.</span>
                   </div>
-                  <div class="track-controls">
-                    <button id="musicPrev" type="button" title="Previous track" aria-label="Previous track"><span data-icon="skip-back" data-size="11"></span></button>
-                    <button id="musicPlay" type="button" class="track-main" title="Pause music" aria-label="Pause music"><span data-icon="pause" data-size="12"></span></button>
-                    <button id="musicNext" type="button" title="Next track" aria-label="Next track"><span data-icon="skip-forward" data-size="11"></span></button>
-                    <button id="musicStop" type="button" title="Stop music" aria-label="Stop music"><span data-icon="square" data-size="9"></span></button>
-                  </div>
+                  <button id="musicDemo" type="button" class="mini-btn" title="Play a short demo track in this page">Play demo</button>
                 </div>
-                <div class="track-progress" aria-hidden="true"><span id="musicProgress"></span></div>
-                <div class="track-meta"><span id="musicElapsed">0:00</span><span id="musicDuration">0:00</span></div>
-              </div>
-              <div id="musicIdle" class="track-idle">
-                <div class="track-copy">
-                  <strong>Nothing playing, sir.</strong>
-                  <span id="musicIdleNote">Tap Play demo to test the player.</span>
-                </div>
-                <button id="musicDemo" type="button" class="mini-btn" title="Play a short demo track in this page">Play demo</button>
-              </div>
-            </section>
-          </div>
+              </section>
+            </div>
 
-          <div class="net-panel traffic-box is-tall ref-panel">
-            <div class="strip-head">
-              <span>NETWORK TRAFFIC</span>
-              <span class="strip-tag" id="stripTrafficTag">ACTIVE</span>
-            </div>
-            <div class="net-chart">
-              <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
-                <polyline id="netDown" class="net-area is-down" points="" />
-                <polyline id="netUp" class="net-area is-up" points="" />
-              </svg>
-            </div>
-            <div class="net-reads">
-              <span>DOWN <strong id="netDownVal">0 KB/S</strong></span>
-              <span>UP <strong id="netUpVal">0 KB/S</strong></span>
-              <span>CORES <strong id="netMem">—</strong></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="strip-col strip-right">
-          <div class="status-panels">
-            <div class="perf-card ref-panel">
-              <div class="perf-icon" aria-hidden="true">
-                <svg viewBox="0 0 36 36">
-                  <circle cx="18" cy="18" r="14" class="perf-ring" />
-                  <circle cx="18" cy="18" r="14" class="perf-ring-on" stroke-dasharray="66 88" />
-                  <path d="M18 11v7l5 3" class="perf-hand" />
+            <div class="net-panel traffic-box is-tall ref-panel">
+              <div class="strip-head">
+                <span>NETWORK TRAFFIC</span>
+                <span class="strip-tag" id="stripTrafficTag">ACTIVE</span>
+              </div>
+              <div class="net-chart">
+                <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline id="netDown" class="net-area is-down" points="" />
+                  <polyline id="netUp" class="net-area is-up" points="" />
                 </svg>
               </div>
-              <div class="perf-body">
-                <div class="bar-line"><span>ARC OUTPUT</span><strong id="arcPower">88%</strong></div>
-                <div class="hud-bar"><i id="arcBar" style="width: 88%"></i></div>
-                <span class="perf-note">REACTOR STABLE</span>
+              <div class="net-reads">
+                <span>DOWN <strong id="netDownVal">0 KB/S</strong></span>
+                <span>UP <strong id="netUpVal">0 KB/S</strong></span>
+                <span>CORES <strong id="netMem">—</strong></span>
               </div>
             </div>
-            <div class="perf-card ref-panel">
-              <div class="perf-icon" aria-hidden="true">
-                <svg viewBox="0 0 36 36">
-                  <circle cx="18" cy="18" r="14" class="perf-ring" />
-                  <circle cx="18" cy="18" r="14" class="perf-ring-on is-warm" stroke-dasharray="44 88" />
-                  <path d="M18 11v7l5 3" class="perf-hand" />
+          </div>
+
+          <div class="strip-col strip-right">
+            <div class="status-panels">
+              <div class="perf-card ref-panel">
+                <div class="perf-icon" aria-hidden="true">
+                  <svg viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="14" class="perf-ring" />
+                    <circle cx="18" cy="18" r="14" class="perf-ring-on" stroke-dasharray="66 88" />
+                    <path d="M18 11v7l5 3" class="perf-hand" />
+                  </svg>
+                </div>
+                <div class="perf-body">
+                  <div class="bar-line"><span>ARC OUTPUT</span><strong id="arcPower">88%</strong></div>
+                  <div class="hud-bar"><i id="arcBar" style="width: 88%"></i></div>
+                  <span class="perf-note">REACTOR STABLE</span>
+                </div>
+              </div>
+              <div class="perf-card ref-panel">
+                <div class="perf-icon" aria-hidden="true">
+                  <svg viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="14" class="perf-ring" />
+                    <circle cx="18" cy="18" r="14" class="perf-ring-on is-warm" stroke-dasharray="44 88" />
+                    <path d="M18 11v7l5 3" class="perf-hand" />
+                  </svg>
+                </div>
+                <div class="perf-body">
+                  <div class="bar-line"><span>THERMAL LOAD</span><strong id="thermal">58%</strong></div>
+                  <div class="hud-bar is-warm"><i id="thermalBar" style="width: 58%"></i></div>
+                  <span class="perf-note">COOLANT NOMINAL</span>
+                </div>
+              </div>
+            </div>
+            <div class="net-panel traffic-box ref-panel">
+              <div class="strip-head">
+                <span>NETWORK TRAFFIC UP</span>
+                <span class="strip-tag">LIVE</span>
+              </div>
+              <div class="net-chart">
+                <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline class="net-area is-down ghost-down" points="" />
+                  <polyline class="net-area is-up ghost-up" points="" />
                 </svg>
               </div>
-              <div class="perf-body">
-                <div class="bar-line"><span>THERMAL LOAD</span><strong id="thermal">58%</strong></div>
-                <div class="hud-bar is-warm"><i id="thermalBar" style="width: 58%"></i></div>
-                <span class="perf-note">COOLANT NOMINAL</span>
+              <div class="net-reads">
+                <span>UP <strong>36 KB/S</strong></span>
+                <span>NODE <strong id="footNode">WEB 0x7F</strong></span>
               </div>
             </div>
           </div>
-          <div class="net-panel traffic-box ref-panel">
-            <div class="strip-head">
-              <span>NETWORK TRAFFIC UP</span>
-              <span class="strip-tag">LIVE</span>
-            </div>
-            <div class="net-chart">
-              <svg viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden="true">
-                <polyline class="net-area is-down ghost-down" points="" />
-                <polyline class="net-area is-up ghost-up" points="" />
-              </svg>
-            </div>
-            <div class="net-reads">
-              <span>UP <strong>36 KB/S</strong></span>
-              <span>NODE <strong id="footNode">WEB 0x7F</strong></span>
-            </div>
+        </section>
+
+        <div class="corner-dial" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <circle cx="0" cy="120" r="78" class="cd-ring" />
+            <circle cx="0" cy="120" r="62" class="cd-ring is-dash" />
+            <circle cx="0" cy="120" r="44" class="cd-ring is-bright" stroke-dasharray="70 206" />
+            <path d="M0 76 L54 118" class="cd-hand" />
+          </svg>
+        </div>
+
+        <footer class="telemetry" aria-hidden="true">
+          <div class="telemetry-group">
+            <span id="footDot" class="telemetry-dot"></span>
+            <span>Web node 0x7F</span>
+            <span class="telemetry-sep">//</span>
+            <span>Browser</span>
           </div>
-        </div>
-      </section>
-
-      <footer class="telemetry" aria-hidden="true">
-        <div class="telemetry-group">
-          <span id="footDot" class="telemetry-dot"></span>
-          <span>Web node 0x7F</span>
-          <span class="telemetry-sep">//</span>
-          <span>Browser</span>
-        </div>
-        <div class="telemetry-group telemetry-center">
-          <span id="footSession">Session 00:00:00</span>
-          <span class="telemetry-sep">//</span>
-          <span id="footLlm">LLM BUILTIN</span>
-        </div>
-        <div class="telemetry-group">
-          <span>Voice browser</span>
-          <span class="telemetry-sep">//</span>
-          <span id="footVersion">v1.6.2</span>
-        </div>
-      </footer>
-
-      <div class="corner-dial" aria-hidden="true">
-        <svg viewBox="0 0 120 120">
-          <circle cx="0" cy="120" r="78" class="cd-ring" />
-          <circle cx="0" cy="120" r="62" class="cd-ring is-dash" />
-          <circle cx="0" cy="120" r="44" class="cd-ring is-bright" stroke-dasharray="70 206" />
-          <path d="M0 76 L54 118" class="cd-hand" />
-        </svg>
+          <div class="telemetry-group telemetry-center">
+            <span id="footSession">Session 00:00:00</span>
+            <span class="telemetry-sep">//</span>
+            <span id="footLlm">LLM BUILTIN</span>
+          </div>
+          <div class="telemetry-group">
+            <span>Voice browser</span>
+            <span class="telemetry-sep">//</span>
+            <span id="footVersion">v1.6.3</span>
+          </div>
+        </footer>
       </div>
     </div>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <div id="infoLayer" class="settings-layer" hidden>
       <div id="infoScrim" class="settings-scrim"></div>
@@ -816,7 +851,7 @@
           </div>
         </div>
         <div class="settings-foot">
-          <span class="settings-foot-status">J.A.R.V.I.S. web · v1.6.2</span>
+          <span class="settings-foot-status">J.A.R.V.I.S. web · v1.6.3</span>
           <div class="settings-foot-actions">
             <button id="infoCloseBtn" type="button" class="btn">Close</button>
           </div>

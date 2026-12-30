@@ -113,7 +113,7 @@ const $ = (id) => document.getElementById(id);
 
 function collectEls() {
   const ids = [
-    'linkChip', 'ttsChip', 'voiceBtn', 'voiceState', 'logToggle', 'statusToggle', 'infoBtn', 'clockTime', 'clockDate',
+    'linkChip', 'ttsChip', 'voiceBtn', 'voiceState', 'logToggle', 'statusToggle', 'logClose', 'statusClose', 'infoBtn', 'clockTime', 'clockDate',
     'workspace', 'logPanel', 'statusPanel', 'logCount', 'clearLog', 'logList', 'greetingLine', 'channelLabel',
     'orbBackdrop', 'orbShell', 'orbCanvas', 'statePill', 'stateLabel', 'voiceNote', 'stageCaption', 'actionBar', 'quickRow',
     'composer', 'micBtn', 'commandInput', 'sendBtn', 'voiceHint', 'voiceDot', 'voiceSupport', 'statBrain',
@@ -526,6 +526,30 @@ function applyWorkspace() {
   els.logToggle?.setAttribute('aria-pressed', String(state.leftOpen));
   els.statusToggle?.classList.toggle('is-active', state.rightOpen);
   els.statusToggle?.setAttribute('aria-pressed', String(state.rightOpen));
+}
+
+/* Fit the fixed 1600x900 HUD stage to wide screens; narrow screens stack. */
+function fitStage() {
+  const stage = document.querySelector('.hud-stage');
+  if (!stage) return;
+  const wide = window.innerWidth > 1100;
+  if (wide) {
+    const k = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    stage.style.setProperty('--stage-k', String(k));
+  } else {
+    stage.style.removeProperty('--stage-k');
+  }
+  const panel = document.querySelector('.ref-suit');
+  const scale = panel?.querySelector('.suit-scale');
+  if (!panel || !scale) return;
+  if (wide) {
+    panel.style.height = '';
+    scale.style.transform = '';
+    return;
+  }
+  const k = (panel.clientWidth || 365) / 400;
+  scale.style.transform = `scale(${k})`;
+  panel.style.height = `${Math.round(594 * k)}px`;
 }
 
 function appendMessage(msg) {
@@ -1826,15 +1850,28 @@ function bindEvents() {
 
   els.logToggle?.addEventListener('click', () => {
     state.leftOpen = !state.leftOpen;
-    if (state.leftOpen && window.innerWidth <= 1020) state.rightOpen = false;
+    if (state.leftOpen && window.innerWidth <= 1100) state.rightOpen = false;
     applyWorkspace();
   });
 
   els.statusToggle?.addEventListener('click', () => {
     state.rightOpen = !state.rightOpen;
-    if (state.rightOpen && window.innerWidth <= 1020) state.leftOpen = false;
+    if (state.rightOpen && window.innerWidth <= 1100) state.leftOpen = false;
     applyWorkspace();
   });
+
+  els.logClose?.addEventListener('click', () => {
+    state.leftOpen = false;
+    applyWorkspace();
+  });
+
+  els.statusClose?.addEventListener('click', () => {
+    state.rightOpen = false;
+    applyWorkspace();
+  });
+
+  window.addEventListener('resize', fitStage);
+  window.addEventListener('orientationchange', fitStage);
 
   els.infoBtn?.addEventListener('click', openInfo);
   els.installHelpBtn?.addEventListener('click', openInfo);
@@ -1846,7 +1883,7 @@ function bindEvents() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       if (state.infoOpen) closeInfo();
-      else if (window.innerWidth <= 1020 && (state.leftOpen || state.rightOpen)) {
+      else if (window.innerWidth <= 1100 && (state.leftOpen || state.rightOpen)) {
         state.leftOpen = false;
         state.rightOpen = false;
         applyWorkspace();
@@ -1886,6 +1923,7 @@ function bindEvents() {
 function init() {
   collectEls();
   hydrateIcons();
+  fitStage();
 
   state.speechOn = safeGet(STORAGE_VOICE) !== 'off';
   state.messages = [greetingMessage(), ...loadMessages()];

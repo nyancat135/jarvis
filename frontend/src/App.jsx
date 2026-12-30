@@ -141,6 +141,37 @@ export default function App() {
   const toastTimerRef = useRef(null);
   const refreshTimerRef = useRef(null);
 
+  useEffect(() => {
+    const fit = () => {
+      const stage = document.querySelector('.hud-stage');
+      if (!stage) return;
+      const wide = window.innerWidth > 1100;
+      if (wide) {
+        stage.style.setProperty('--stage-k', String(Math.min(window.innerWidth / 1600, window.innerHeight / 900)));
+      } else {
+        stage.style.removeProperty('--stage-k');
+      }
+      const panel = document.querySelector('.ref-suit');
+      const scale = panel?.querySelector('.suit-scale');
+      if (!panel || !scale) return;
+      if (wide) {
+        panel.style.height = '';
+        scale.style.transform = '';
+      } else {
+        const k = (panel.clientWidth || 365) / 400;
+        scale.style.transform = `scale(${k})`;
+        panel.style.height = `${Math.round(594 * k)}px`;
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('orientationchange', fit);
+    };
+  }, [booting, health]);
+
   const pushToast = useCallback((text, tone = 'info') => {
     setToast({ id: Date.now() + Math.random(), text, tone });
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -771,14 +802,14 @@ export default function App() {
   const toggleLeft = () => {
     setLeftOpen((prev) => {
       const next = !prev;
-      if (next && window.innerWidth <= 1020) setRightOpen(false);
+      if (next && window.innerWidth <= 1100) setRightOpen(false);
       return next;
     });
   };
   const toggleRight = () => {
     setRightOpen((prev) => {
       const next = !prev;
-      if (next && window.innerWidth <= 1020) setLeftOpen(false);
+      if (next && window.innerWidth <= 1100) setLeftOpen(false);
       return next;
     });
   };
@@ -898,8 +929,10 @@ export default function App() {
   const llmLabel = (health.llm?.provider || 'offline').toUpperCase();
   const greetingLine = `${timeGreeting()}, ${assistantTitle}`.toUpperCase();
 
+
   return (
     <div className="app ref-app">
+      <div className="hud-stage">
       <div className="ambient" aria-hidden="true">
         <div className="ambient-glow glow-cyan" />
         <div className="ambient-glow glow-amber" />
@@ -933,47 +966,23 @@ export default function App() {
             <stop offset="1" stopColor="#161c23" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d="M78 -30 C 34 120, 14 300, 16 450 C 14 600, 34 780, 78 930" fill="none" stroke="url(#bezelBody)" strokeWidth="36" />
-        <path d="M97 -30 C 53 120, 33 300, 35 450 C 33 600, 53 780, 97 930" fill="none" stroke="url(#bezelEdge)" strokeWidth="1.6" />
-        <path d="M120 -30 C 74 122, 52 300, 54 450 C 52 600, 74 778, 120 930" fill="none" stroke="url(#bezelBare)" strokeWidth="2.2" />
-        <path d="M1522 -30 C 1566 120, 1586 300, 1584 450 C 1586 600, 1566 780, 1522 930" fill="none" stroke="url(#bezelBody)" strokeWidth="36" />
-        <path d="M1503 -30 C 1547 120, 1567 300, 1565 450 C 1567 600, 1547 780, 1503 930" fill="none" stroke="url(#bezelEdge)" strokeWidth="1.6" />
-        <path d="M1480 -30 C 1526 122, 1548 300, 1546 450 C 1548 600, 1526 778, 1480 930" fill="none" stroke="url(#bezelBare)" strokeWidth="2.2" />
+        <path d="M96 -30 C 44 120, 18 300, 20 450 C 18 600, 44 780, 96 930" fill="none" stroke="url(#bezelBody)" strokeWidth="46" />
+        <path d="M118 -30 C 66 122, 40 300, 42 450 C 40 600, 66 778, 118 930" fill="none" stroke="url(#bezelEdge)" strokeWidth="1.8" />
+        <path d="M144 -30 C 94 124, 68 302, 70 450 C 68 598, 94 776, 144 930" fill="none" stroke="url(#bezelBare)" strokeWidth="2.4" />
+        <path d="M170 -30 C 122 126, 98 304, 100 450 C 98 596, 122 774, 170 930" fill="none" stroke="rgba(120,150,182,0.28)" strokeWidth="1" />
+        <path d="M1504 -30 C 1556 120, 1582 300, 1580 450 C 1582 600, 1556 780, 1504 930" fill="none" stroke="url(#bezelBody)" strokeWidth="46" />
+        <path d="M1482 -30 C 1534 122, 1560 300, 1558 450 C 1560 600, 1534 778, 1482 930" fill="none" stroke="url(#bezelEdge)" strokeWidth="1.8" />
+        <path d="M1456 -30 C 1506 124, 1532 302, 1530 450 C 1532 598, 1506 776, 1456 930" fill="none" stroke="url(#bezelBare)" strokeWidth="2.4" />
+        <path d="M1430 -30 C 1478 126, 1502 304, 1500 450 C 1502 596, 1478 774, 1430 930" fill="none" stroke="rgba(120,150,182,0.28)" strokeWidth="1" />
       </svg>
 
-      <header className="topbar">
+      <header className="topbar ref-topbar">
         <div className="brand">
           <ReactorMark size={34} />
           <div className="brand-copy">
             <h1>J.A.R.V.I.S.</h1>
             <p>Diagnostic link <span>//</span> Mark VII</p>
           </div>
-        </div>
-
-        <div className="stark-title" aria-label="Stark Industries">
-          <h1>STARK INDUSTRIES</h1>
-          <svg className="stark-rule" viewBox="0 0 900 74" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="swooshMetal" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#2b3036" />
-                <stop offset="0.22" stopColor="#9aa3ab" />
-                <stop offset="0.48" stopColor="#e6ebef" />
-                <stop offset="0.7" stopColor="#8e979f" />
-                <stop offset="0.86" stopColor="#f1f4f7" />
-                <stop offset="1" stopColor="#7e878f" />
-              </linearGradient>
-              <linearGradient id="swooshShade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
-                <stop offset="0.45" stopColor="#ffffff" stopOpacity="0.06" />
-                <stop offset="1" stopColor="#000000" stopOpacity="0.45" />
-              </linearGradient>
-            </defs>
-            <path d="M8 58 H600 L778 12 L818 16 L644 66 H8 Z" fill="url(#swooshMetal)" />
-            <path d="M8 58 H600 L778 12 L818 16 L644 66 H8 Z" fill="url(#swooshShade)" />
-            <path d="M642 70 L836 22 L852 24 L660 74 Z" fill="#7f8890" opacity="0.85" />
-            <path d="M560 60 H596 L660 42 L642 52 Z" fill="#ffffff" opacity="0.38" />
-          </svg>
-          <span>J.A.R.V.I.S. Diagnostic Interface</span>
         </div>
 
         <div className="topbar-controls">
@@ -1036,7 +1045,36 @@ export default function App() {
         </div>
       </header>
 
-      <main className={`workspace ${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
+      <div className="stark-title" aria-label="Stark Industries">
+        <h1>STARK INDUSTRIES</h1>
+        <svg className="stark-rule" viewBox="0 0 840 46" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="swooshMetal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#2b3036" />
+              <stop offset="0.16" stopColor="#8c959d" />
+              <stop offset="0.42" stopColor="#eef2f5" />
+              <stop offset="0.62" stopColor="#8e979f" />
+              <stop offset="0.82" stopColor="#f3f6f9" />
+              <stop offset="1" stopColor="#7e878f" />
+            </linearGradient>
+            <linearGradient id="swooshShade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
+              <stop offset="0.45" stopColor="#ffffff" stopOpacity="0.05" />
+              <stop offset="1" stopColor="#000000" stopOpacity="0.5" />
+            </linearGradient>
+          </defs>
+          <rect x="64" y="31" width="480" height="3.4" fill="url(#swooshMetal)" />
+          <path d="M300 37 L764 2 L796 3 L812 12 L564 30 L346 39 Z" fill="url(#swooshMetal)" />
+          <path d="M300 37 L764 2 L796 3 L812 12 L564 30 L346 39 Z" fill="url(#swooshShade)" />
+          <path d="M560 39 L820 18 L828 21 L566 44 Z" fill="#8b959e" opacity="0.82" />
+          <path d="M760 4 L796 3 L806 8 L780 10 Z" fill="#ffffff" opacity="0.5" />
+          <rect x="64" y="31" width="480" height="1.1" fill="#ffffff" opacity="0.35" />
+        </svg>
+        <span>J.A.R.V.I.S. Diagnostic Interface</span>
+      </div>
+
+
+      <main className={`workspace ref-workspace ${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
         <DiagnosticsPanel stateLabel={stateLabel} stateClass={stateClass} voiceNote={voiceNote} onVoiceNote={handleVoiceNoteClick} />
 
         <section className="center-stage ref-center" aria-label="Jarvis interface">
@@ -1139,11 +1177,12 @@ export default function App() {
 
         <GpuRack />
 
-        <LogPanel messages={messages} interim={interim} listening={voice.listening || orbState === 'listening'} onClear={handleClear} clearing={clearing} />
+        <LogPanel messages={messages} interim={interim} listening={voice.listening || orbState === 'listening'} onClear={handleClear} onClose={() => setLeftOpen(false)} clearing={clearing} />
         <ActivityPanel
           activities={activities}
           health={health}
           voiceChannel={voiceChannel}
+          onClose={() => setRightOpen(false)}
           scanning={scanning || !!health.apps?.scanning}
           onRescan={() => {
             handleRescan().catch(() => {});
@@ -1186,6 +1225,7 @@ export default function App() {
           <span className="hide-sm">v{health.version || '1.0.0'}</span>
         </div>
       </footer>
+      </div>
 
       <SettingsPanel
         open={settingsOpen}

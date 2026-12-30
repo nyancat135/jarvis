@@ -1,10 +1,11 @@
 /* J.A.R.V.I.S. web service worker: caches the app shell so it opens like an app. */
-const CACHE = 'jarvis-web-v9';
+const CACHE = 'jarvis-web-v10';
 const SHELL = [
   '/',
   '/index.html',
   '/styles.css',
   '/stark.css',
+  '/reference.css',
   '/app.js',
   '/orb.js',
   '/manifest.webmanifest',

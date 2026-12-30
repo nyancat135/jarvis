@@ -30,7 +30,7 @@ function StepBadges({ steps }) {
   );
 }
 
-export default function LogPanel({ messages, interim = '', listening = false, onClear, clearing = false }) {
+export default function LogPanel({ messages, interim = '', listening = false, onClear, onClose, clearing = false }) {
   const listRef = useRef(null);
 
   useEffect(() => {
@@ -48,16 +48,21 @@ export default function LogPanel({ messages, interim = '', listening = false, on
           <span>Command Log</span>
           <span className="panel-count">{count}</span>
         </div>
-        <button
-          type="button"
-          className="icon-ghost"
-          onClick={onClear}
-          disabled={clearing || count === 0}
-          title="Clear command log"
-          aria-label="Clear command log"
-        >
-          <Trash2 size={13} />
-        </button>
+        <div className="panel-head-actions">
+          <button
+            type="button"
+            className="icon-ghost"
+            onClick={onClear}
+            disabled={clearing || count === 0}
+            title="Clear command log"
+            aria-label="Clear command log"
+          >
+            <Trash2 size={13} />
+          </button>
+          <button type="button" className="icon-ghost" onClick={onClose} title="Close command log" aria-label="Close command log">
+            <X size={14} />
+          </button>
+        </div>
       </div>
       <div className="panel-rule" />
 

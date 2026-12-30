@@ -13,6 +13,7 @@ import {
   Sparkles,
   Terminal,
   Volume2,
+  X,
 } from 'lucide-react';
 
 const TYPE_META = {
@@ -37,7 +38,7 @@ function formatTime(iso) {
   }
 }
 
-export default function ActivityPanel({ activities, health, voiceChannel, onRescan, scanning, onOpenSettings }) {
+export default function ActivityPanel({ activities, health, voiceChannel, onRescan, onClose, scanning, onOpenSettings }) {
   const stats = useMemo(() => {
     const apps = health?.apps?.indexed ?? 0;
     const emailOk = !!health?.email?.configured;
@@ -62,16 +63,21 @@ export default function ActivityPanel({ activities, health, voiceChannel, onResc
           <span>Activity Feed</span>
           <span className="live-tag">LIVE</span>
         </div>
-        <button
-          type="button"
-          className="icon-ghost"
-          onClick={onRescan}
-          disabled={scanning}
-          title="Rescan apps and games"
-          aria-label="Rescan apps and games"
-        >
-          <RefreshCw size={13} className={scanning ? 'spin' : ''} />
-        </button>
+        <div className="panel-head-actions">
+          <button
+            type="button"
+            className="icon-ghost"
+            onClick={onRescan}
+            disabled={scanning}
+            title="Rescan apps and games"
+            aria-label="Rescan apps and games"
+          >
+            <RefreshCw size={13} className={scanning ? 'spin' : ''} />
+          </button>
+          <button type="button" className="icon-ghost" onClick={onClose} title="Close activity feed" aria-label="Close activity feed">
+            <X size={14} />
+          </button>
+        </div>
       </div>
       <div className="panel-rule" />
 

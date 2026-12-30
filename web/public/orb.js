@@ -55,7 +55,7 @@ export function createOrb(canvas) {
     const total = widths.reduce((a, b) => a + b, 0);
     let cursor = centerAngle - total / radius / 2;
     ctx.save();
-    ctx.font = `700 ${fontSize}px Orbitron, Rajdhani, sans-serif`;
+    ctx.font = `800 ${fontSize}px Orbitron, Rajdhani, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(238, 244, 250, 0.94)';
@@ -210,7 +210,7 @@ export function createOrb(canvas) {
     }
 
     /* 4. Curved SAVING SHIELD label along the upper-left arc. */
-    drawArcText('SAVING SHIELD', R * 0.815, -1.78, Math.max(8, R * 0.072), Math.max(7.2, R * 0.064));
+    drawArcText('SAVING SHIELD', R * 0.8, -1.8, Math.max(8, R * 0.068), Math.max(6.8, R * 0.066));
 
     /* 5. Radial bar bank (blue / white / amber) on the right side. */
     const baseR = R * 0.555;
@@ -269,6 +269,31 @@ export function createOrb(canvas) {
       ctx.lineTo(cosA * (baseR + len), sinA * (baseR + len));
       ctx.stroke();
       ctx.shadowBlur = 0;
+    }
+
+    /* 5b. Small rim tags like the reference (STATUS / POWER / OUTPUT). */
+    const rimTags = [
+      { text: 'STATUS', x: -R * 0.6, y: -R * 0.03 },
+      { text: 'POWER', x: -R * 0.4, y: R * 0.4 },
+      { text: 'OUTPUT', x: R * 0.34, y: R * 0.44 },
+    ];
+    for (const tag of rimTags) {
+      const fs = Math.max(6, R * 0.037);
+      ctx.font = `600 ${fs}px Orbitron, Rajdhani, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const w = ctx.measureText(tag.text).width;
+      const padX = fs * 0.55;
+      const padY = fs * 0.6;
+      ctx.fillStyle = 'rgba(2, 8, 18, 0.72)';
+      ctx.strokeStyle = 'rgba(110, 170, 235, 0.32)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.rect(tag.x - w / 2 - padX, tag.y - fs * 0.5 - padY, w + padX * 2, fs + padY * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(208, 228, 246, 0.86)';
+      ctx.fillText(tag.text, tag.x, tag.y);
     }
 
     /* 6. Inner machined rings and spokes. */
